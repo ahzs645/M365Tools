@@ -1,0 +1,99 @@
+name: Build
+
+# Every push to main builds the extension and refreshes the "latest" release
+# (m365-tools-latest.zip). Pushing a v* tag that matches package.json's version
+# publishes a versioned release (m365-tools-vX.Y.Z.zip):
+#
+#   npm version patch && git push --follow-tags
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::package.json says $expected but the pushed tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package
+      - name: Name the zips
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p out
+          cp "releases/m365-tools-v$version.zip" "out/m365-tools-v$version.zip"
+          cp "releases/m365-tools-v$version.zip" out/m365-tools-latest.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m365-tools
+          path: out/*.zip
+          if-no-files-found: error
+
+  latest:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: latest-release
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: m365-tools
+      - name: Replace the latest release
+        run: |
+          short="${GITHUB_SHA::7}"
+          gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create latest m365-tools-latest.zip \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Latest build ($short)" \
+            --notes "Built automatically from main at ${GITHUB_SHA}. Unzip and choose Load unpacked in chrome://extensions. For a stable build, use the newest versioned release."
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: m365-tools
+      - name: Publish the versioned release
+        run: |
+          gh release create "$GITHUB_REF_NAME" "m365-tools-$GITHUB_REF_NAME.zip" \
+            --verify-tag \
+            --latest \
+            --title "M365 Tools $GITHUB_REF_NAME" \
+            --generate-notes

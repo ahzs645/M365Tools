@@ -17,10 +17,16 @@ tools are refused.
 
 ## Install
 
-1. Build it (`npm ci && npm run build`) or download a release zip and extract it to a folder you keep.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select `dist/` (or the extracted folder).
-3. Pin **M365 Tools**. Clicking the icon opens the side panel (switch to a popup in **Settings → Open in**).
-4. Reload any Teams, SharePoint or Planner tabs that were already open.
+1. Download a build from [Releases](https://github.com/ahzs645/M365Tools/releases):
+   - **[Latest versioned release](https://github.com/ahzs645/M365Tools/releases/latest)**: `m365-tools-vX.Y.Z.zip`, recommended.
+   - **[Latest build from main](https://github.com/ahzs645/M365Tools/releases/download/latest/m365-tools-latest.zip)**: rebuilt on every push to `main`.
+2. Unzip it to a folder you keep (Chrome reads the files from it on every load).
+3. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the unzipped folder.
+4. Pin **M365 Tools**. Clicking the icon opens the side panel (switch to a popup in **Settings → Open in**).
+5. Reload any Teams, SharePoint or Planner tabs that were already open.
+
+To update, replace the folder's contents with a newer zip and click the reload icon on the M365 Tools card.
+To build it yourself instead: `npm ci && npm run build`, then load `dist/`.
 
 ## Use
 
@@ -72,7 +78,15 @@ npm run package    # releases/m365-tools-v<version>.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module layout, message envelopes,
-build conventions and the MCP bridge. Releases are tag-driven: `npm version patch && git push --follow-tags`.
+build conventions and the MCP bridge.
+
+### Releases
+
+`.github/workflows/build.yml` typechecks, tests and packages on every push and pull request.
+
+- Every push to `main` replaces the **latest** pre-release with `m365-tools-latest.zip`.
+- To publish a version: `npm version patch` (or `minor` / `major`), then `git push --follow-tags`.
+  The tag must match `package.json`; the workflow publishes `m365-tools-vX.Y.Z.zip` as the newest release.
 
 ## License
 
