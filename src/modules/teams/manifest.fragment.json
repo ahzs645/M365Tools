@@ -1,1 +1,15 @@
-{}
+{
+  "permissions": ["webRequest"],
+  "host_permissions": [
+    "*://teams.microsoft.com/*",
+    "*://*.teams.microsoft.com/*",
+    "*://teams.cloud.microsoft/*",
+    "https://outlook.office.com/hosted/calendar/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": ["<all_urls>"],
+      "resources": ["teams/page/*", "teams/page/videoDownload/*", "teams/transcriptStyles.css"]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My meetings · M365 Tools</title>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/assets/icon48.png" width="40" height="40" alt="">
+      <div>
+        <h1>My meetings</h1>
+        <p>Find one-off meetings and recurring meetings in Teams.</p>
+      </div>
+    </header>
+    <div class="controls">
+      <div class="field">
+        <label for="query">Search meetings</label>
+        <input id="query" type="search" placeholder="Meeting title">
+      </div>
+      <div class="field">
+        <label for="source">Source</label>
+        <select id="source">
+          <option value="all">All sources</option>
+          <option value="calendar">Calendar</option>
+          <option value="chat">Meeting Chats</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="type">Meeting type</label>
+        <select id="type">
+          <option value="all">All types</option>
+          <option value="one-off">One-off</option>
+          <option value="series">Recurring</option>
+          <option value="unknown">Unconfirmed</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="history">Calendar history</label>
+        <select id="history">
+          <option value="1">Current view</option>
+          <option value="5">Current + 4 earlier views</option>
+          <option value="13">Current + 12 earlier views</option>
+          <option value="deep">Back to a date</option>
+        </select>
+      </div>
+      <div class="field" id="dateField" hidden>
+        <label for="oldest">Search back to</label>
+        <input id="oldest" type="date" required>
+      </div>
+      <button class="primary" id="refresh" type="button">Refresh meetings</button>
+    </div>
+    <p class="scope">Choose <strong>Back to a date</strong> for a deeper Calendar and Meeting Chats scan. Results cover what Teams displays.</p>
+    <section class="scan-progress" id="scanProgress" aria-labelledby="scanLabel" hidden>
+      <label id="scanLabel" for="scanBar">Meeting scan progress</label>
+      <div class="progress-controls">
+        <progress id="scanBar" aria-describedby="scanDetails"></progress>
+        <button id="stopScan" type="button">Stop scan</button>
+      </div>
+      <p id="scanDetails" class="meta"></p>
+    </section>
+    <div class="results-tools">
+      <button id="inspectMeetings" type="button" disabled>Check listed meetings</button>
+      <span class="meta">Opens each matched recap in Teams to check its details.</span>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="meetings" aria-label="Meetings"></div>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

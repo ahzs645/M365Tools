@@ -1,1 +1,9 @@
-{}
+{
+  "permissions": ["webRequest"],
+  "host_permissions": [
+    "*://*.sharepoint.com/*",
+    "*://teams.microsoft.com/*",
+    "*://*.teams.microsoft.com/*",
+    "*://teams.cloud.microsoft/*"
+  ]
+}

@@ -1,1 +1,53 @@
-<!-- sharepoint panels: replaced by the module port -->
+<div id="panel-sharepoint-transcript" class="tool-panel">
+  <div class="status-card">
+    <div class="status-card__body">
+      <span class="status-card__label">This tab</span>
+      <p class="status-card__text" id="sharepoint-transcript-page">Checking page…</p>
+    </div>
+    <span class="status-badge" id="sharepoint-transcript-badge" data-tone="neutral" hidden></span>
+  </div>
+
+  <section class="utility-card" id="sharepoint-transcript-card" aria-labelledby="sharepoint-transcript-title">
+    <h3 class="utility-card__title" id="sharepoint-transcript-title">Transcript</h3>
+    <p class="flow-hint" id="sharepoint-transcript-hint">Checking for a transcript…</p>
+    <button type="button" class="button button--primary" id="sharepoint-copy-transcript">Copy transcript</button>
+    <div class="utility-actions utility-actions--two">
+      <button type="button" class="button button--secondary" id="sharepoint-download-vtt">Download subtitles (.vtt)</button>
+      <button type="button" class="button button--secondary" id="sharepoint-download-txt">Download text (.txt)</button>
+    </div>
+    <div class="flow-section">
+      <button type="button" class="button button--secondary" id="sharepoint-batch-transcripts" aria-describedby="sharepoint-batch-hint">Download all meeting transcripts</button>
+      <p class="flow-hint" id="sharepoint-batch-hint">Opens a panel on the page that saves the transcript of every meeting in this series.</p>
+    </div>
+  </section>
+
+  <p class="flow-status sharepoint-status" id="sharepoint-transcript-status" role="status" aria-live="polite" hidden></p>
+  <p class="settings-hint" id="sharepoint-transcript-note" hidden></p>
+</div>
+
+<div id="panel-sharepoint-recording" class="tool-panel">
+  <div class="status-card">
+    <div class="status-card__body">
+      <span class="status-card__label">This tab</span>
+      <p class="status-card__text" id="sharepoint-recording-page">Checking page…</p>
+    </div>
+    <span class="status-badge" id="sharepoint-recording-badge" data-tone="neutral" hidden></span>
+  </div>
+
+  <section class="utility-card" id="sharepoint-video-card" aria-labelledby="sharepoint-video-title">
+    <h3 class="utility-card__title" id="sharepoint-video-title">Meeting recording</h3>
+    <p class="utility-card__body">Save this recording as a video file. Keep the tab open while it downloads.</p>
+    <button type="button" class="button button--primary" id="sharepoint-download-video" aria-describedby="sharepoint-video-hint">Download video</button>
+    <p class="flow-hint" id="sharepoint-video-hint"></p>
+    <details class="flow-disclosure" id="sharepoint-video-more" hidden>
+      <summary>Other methods</summary>
+      <ul class="sharepoint-methods" id="sharepoint-video-methods"></ul>
+    </details>
+    <div class="flow-section">
+      <button type="button" class="button button--subtle" id="sharepoint-stop-video">Stop download</button>
+      <p class="flow-hint">Stops a video download that is running on the page.</p>
+    </div>
+  </section>
+
+  <p class="flow-status sharepoint-status" id="sharepoint-recording-status" role="status" aria-live="polite" hidden></p>
+</div>

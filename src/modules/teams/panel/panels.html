@@ -1,1 +1,72 @@
-<!-- teams panels: replaced by the module port -->
+<div id="panel-teams-chat-export" class="tool-panel">
+  <div class="status-card" id="teams-page-card">
+    <div class="status-card__body">
+      <span class="status-card__label">This tab</span>
+      <p class="status-card__text" id="teams-page-label">Checking page…</p>
+    </div>
+    <span class="status-badge" id="teams-page-badge" data-tone="neutral" hidden></span>
+  </div>
+
+  <section class="utility-card" id="teams-chat-card" aria-labelledby="teams-chat-card-title">
+    <h3 class="utility-card__title" id="teams-chat-card-title">Export this chat</h3>
+    <p class="utility-card__body">Opens the collected messages in the viewer, where you can save them as JSON, CSV, TXT or HTML.</p>
+    <button type="button" class="button button--primary" id="teams-extract-button" aria-describedby="teams-extract-hint">Extract this chat</button>
+    <p class="flow-hint" id="teams-extract-hint" hidden></p>
+    <div class="teams-progress" id="teams-progress" hidden>
+      <progress id="teams-progress-bar" aria-describedby="teams-progress-text"></progress>
+      <p class="flow-status" id="teams-progress-text" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <p class="flow-status teams-status" id="teams-chat-status" role="status" aria-live="polite" hidden></p>
+  <p class="settings-hint" id="teams-chat-module-note" hidden></p>
+
+  <details class="flow-disclosure teams-advanced" id="teams-advanced">
+    <summary>Advanced settings</summary>
+    <div class="settings-form">
+      <p class="settings-hint">These limits apply when you extract a chat.</p>
+      <label class="check-field">
+        <input type="checkbox" id="teams-max-mode" />
+        <span>
+          <strong>Fetch full history</strong>
+          <small>Fetch as many messages as possible. Slower for long chats.</small>
+        </span>
+      </label>
+      <div class="field__row">
+        <label class="field" for="teams-page-size">
+          <span class="field__label">Messages per request</span>
+          <input class="input" type="number" id="teams-page-size" min="1" max="200" value="200" inputmode="numeric" aria-describedby="teams-page-size-hint" />
+          <span class="field__hint" id="teams-page-size-hint">How many messages to fetch at a time (up to 200).</span>
+        </label>
+        <label class="field" for="teams-max-pages">
+          <span class="field__label">Maximum requests</span>
+          <input class="input" type="number" id="teams-max-pages" min="1" max="200" value="15" inputmode="numeric" aria-describedby="teams-max-pages-hint" />
+          <span class="field__hint" id="teams-max-pages-hint">Stop after this many requests (up to 200).</span>
+        </label>
+      </div>
+      <p class="flow-status flow-status--boxed" id="teams-max-messages" aria-live="polite">Up to 3,000 messages</p>
+    </div>
+  </details>
+</div>
+
+<div id="panel-teams-chat-viewer" class="tool-panel">
+  <section class="utility-card" aria-labelledby="teams-viewer-title">
+    <h3 class="utility-card__title" id="teams-viewer-title">Chat viewer</h3>
+    <p class="utility-card__body">See and export chats you've extracted.</p>
+    <button type="button" class="button button--primary" id="teams-open-viewer">Open viewer</button>
+  </section>
+  <section class="teams-recent" aria-labelledby="teams-recent-label">
+    <span class="section-label" id="teams-recent-label">Recently saved</span>
+    <ul class="teams-recent__list" id="teams-recent-list"></ul>
+    <p class="settings-hint" id="teams-recent-empty" hidden>Nothing saved yet. Open a chat in Teams and use Chat export.</p>
+  </section>
+</div>
+
+<div id="panel-teams-meetings" class="tool-panel">
+  <section class="utility-card" aria-labelledby="teams-meetings-title">
+    <h3 class="utility-card__title" id="teams-meetings-title">My meetings</h3>
+    <p class="utility-card__body">Find one-off meetings and recurring meetings in Teams, open their recaps, and batch-download series transcripts.</p>
+    <button type="button" class="button button--primary" id="teams-open-meetings">Open My meetings</button>
+    <p class="flow-hint" id="teams-meetings-hint"></p>
+  </section>
+</div>

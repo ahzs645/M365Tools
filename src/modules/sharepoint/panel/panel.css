@@ -1,0 +1,66 @@
+/* SharePoint & Stream tools in the side panel. Shell tokens only (--mt-*).
+   Shared button/status states come from src/modules/teams/panel/panel.css. */
+
+.sharepoint-methods {
+  display: grid;
+  gap: var(--mt-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sharepoint-method {
+  display: grid;
+  gap: var(--mt-space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--mt-space-8) var(--mt-space-12);
+  border: 1px solid var(--mt-color-neutral-stroke-subtle);
+  border-radius: var(--mt-radius-medium);
+  background-color: var(--mt-color-neutral-background-1);
+  color: var(--mt-color-neutral-foreground-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--mt-motion-duration-fast) var(--mt-motion-easing-standard),
+    border-color var(--mt-motion-duration-fast) var(--mt-motion-easing-standard);
+}
+
+.sharepoint-method:hover {
+  background-color: var(--mt-color-neutral-background-1-hover);
+  border-color: var(--mt-color-brand-stroke-1);
+}
+
+.sharepoint-method:focus-visible {
+  outline: 2px solid var(--mt-color-brand-stroke-1);
+  outline-offset: 1px;
+}
+
+.sharepoint-method[aria-disabled="true"] {
+  background-color: var(--mt-color-neutral-background-2);
+  border-color: var(--mt-color-neutral-stroke-subtle);
+  cursor: not-allowed;
+}
+
+.sharepoint-method[aria-disabled="true"] .sharepoint-method__name {
+  color: var(--mt-color-neutral-foreground-3);
+}
+
+.sharepoint-method__name {
+  font-size: var(--mt-font-size-200);
+  font-weight: var(--mt-font-weight-semibold);
+  line-height: var(--mt-line-height-200);
+}
+
+.sharepoint-method__desc,
+.sharepoint-method__tech {
+  color: var(--mt-color-neutral-foreground-3);
+  font-size: var(--mt-font-size-100);
+  line-height: var(--mt-line-height-200);
+}
+
+.sharepoint-method__tech {
+  font-family: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  opacity: 0.85;
+}
