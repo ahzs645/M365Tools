@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "M365 Tools",
+  "description": "Teams chats and meetings, SharePoint/Stream transcripts and recordings, and Planner export and Jira sync, with an optional MCP bridge.",
+  "version": "0.0.0",
+  "action": {
+    "default_title": "M365 Tools",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage", "tabs", "nativeMessaging"],
+  "host_permissions": []
+}

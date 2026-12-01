@@ -1,0 +1,118 @@
+/**
+ * MCP server (stdio) for M365 Tools.
+ *
+ *   node src/mcp/server.ts [--modules teams,sharepoint,planner]
+ *
+ * `--modules` (or M365_TOOLS_MODULES) limits which modules' tools the MCP
+ * client sees. The browser enforces the same choice again: a call only runs
+ * when the module and its MCP access are on in the extension's settings.
+ */
+import { createConnection } from "node:net";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { MCP_CALL_TIMEOUT_MS } from "../core/mcp.ts";
+import { MODULE_IDS, MODULES, isModuleId, type ModuleId } from "../core/modules.ts";
+import { frame, receiveFrames, socketPath } from "./protocol.ts";
+import { allTools } from "./tools.ts";
+
+interface BrowserReply {
+  ok?: boolean;
+  data?: unknown;
+  error?: string;
+  status?: number;
+}
+
+function selectedModules(): ModuleId[] {
+  const flag = process.argv.indexOf("--modules");
+  const raw = flag >= 0 ? process.argv[flag + 1] : process.env.M365_TOOLS_MODULES;
+  if (!raw) return [...MODULE_IDS];
+  const ids = raw.split(",").map((value) => value.trim()).filter(Boolean);
+  const unknown = ids.filter((id) => !isModuleId(id));
+  if (unknown.length) throw new Error(`Unknown module(s): ${unknown.join(", ")}. Use ${MODULE_IDS.join(", ")}.`);
+  return ids as ModuleId[];
+}
+
+async function callBrowser(tool: string, input: unknown): Promise<BrowserReply> {
+  const path = await socketPath();
+  return new Promise((resolve, reject) => {
+    const socket = createConnection(path);
+    const fail = (error: Error) => {
+      socket.destroy();
+      reject(error);
+    };
+    socket.once("error", (error: NodeJS.ErrnoException) =>
+      fail(
+        error.code === "ENOENT" || error.code === "ECONNREFUSED"
+          ? new Error("Open M365 Tools → Settings → MCP bridge in Chrome and choose Start bridge.")
+          : error
+      )
+    );
+    socket.once("close", () => reject(new Error("The local M365 Tools bridge disconnected.")));
+    socket.setTimeout(MCP_CALL_TIMEOUT_MS + 3000, () =>
+      fail(new Error("The local M365 Tools bridge timed out. Check the outcome before repeating a write."))
+    );
+    socket.once("connect", () => {
+      try {
+        socket.write(frame({ tool, input }));
+      } catch (error) {
+        fail(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
+    receiveFrames(
+      socket,
+      (result) => {
+        resolve((result ?? {}) as BrowserReply);
+        socket.destroy();
+      },
+      fail
+    );
+  });
+}
+
+const modules = selectedModules();
+const server = new McpServer(
+  { name: "m365-tools", version: "1.0.0" },
+  {
+    instructions: [
+      `Tools for ${modules.map((id) => MODULES[id].label).join(", ")} run through the signed-in Chrome tabs of the M365 Tools extension.`,
+      "Use the list-tabs tool of a module to find a tab, and pass its tabId when several are open.",
+      "For Planner writes, review the preview and pass the exact Jira issue IDs before applying any changes."
+    ].join(" ")
+  }
+);
+
+for (const [name, definition] of Object.entries(allTools(modules))) {
+  server.registerTool(
+    name,
+    {
+      title: definition.label,
+      description: definition.description,
+      // The SDK accepts a zod object schema.
+      inputSchema: definition.schema as never,
+      annotations: {
+        readOnlyHint: !definition.write,
+        destructiveHint: definition.destructive ?? false,
+        openWorldHint: true
+      }
+    },
+    (async (input: unknown) => {
+      try {
+        const response = await callBrowser(name, input);
+        if (!response.ok) {
+          const error = response.error || "The bridge returned an invalid response.";
+          return {
+            isError: true,
+            content: [{ type: "text" as const, text: response.status ? `HTTP ${response.status}: ${error}` : error }]
+          };
+        }
+        const data = (response.data ?? {}) as Record<string, unknown>;
+        const structured = data && typeof data === "object" && !Array.isArray(data) ? data : { result: data };
+        return { structuredContent: structured, content: [{ type: "text" as const, text: JSON.stringify(data) }] };
+      } catch (error) {
+        return { isError: true, content: [{ type: "text" as const, text: error instanceof Error ? error.message : String(error) }] };
+      }
+    }) as never
+  );
+}
+
+await server.connect(new StdioServerTransport());

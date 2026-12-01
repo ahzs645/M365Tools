@@ -1,0 +1,75 @@
+<div id="panel-settings" class="tool-panel">
+  <div class="settings-section settings-section--surface">
+    <span class="section-label">Open in</span>
+    <div class="radio-group" role="radiogroup" aria-label="Surface mode">
+      <label class="radio">
+        <input type="radio" name="surface" value="sidepanel" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label">
+          <span class="radio__title">Side panel</span>
+          <span class="radio__description">Docked to the side of the browser. Recommended.</span>
+        </span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="surface" value="popup" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label">
+          <span class="radio__title">Popup</span>
+          <span class="radio__description">Opens over the page from the toolbar icon.</span>
+        </span>
+      </label>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <span class="section-label">Theme</span>
+    <div class="radio-group" role="radiogroup" aria-label="Theme">
+      <label class="radio">
+        <input type="radio" name="theme" value="system" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label"><span class="radio__title">System</span></span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="theme" value="light" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label"><span class="radio__title">Light</span></span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="theme" value="dark" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label"><span class="radio__title">Dark</span></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <span class="section-label">Modules <button type="button" class="tip" aria-label="About modules" data-tip="A module that is off does not run on any page: its content scripts are unregistered, its tools are hidden and its requests and MCP tools are refused. Reload open Microsoft 365 tabs after turning a module on."></button></span>
+    <div id="settings-modules" class="settings-form"></div>
+  </div>
+
+  <div class="settings-section">
+    <span class="section-label">MCP bridge <button type="button" class="tip" aria-label="About the MCP bridge" data-tip="Optional. Lets a local MCP client (for example Claude Code) use the signed-in tabs through this extension. Nothing leaves your computer: the bridge is a Chrome native messaging host and a private unix socket. Off by default for every module."></button></span>
+    <div id="settings-mcp" class="settings-form"></div>
+    <div class="settings-form">
+      <p id="mcp-status" class="settings-hint">Bridge: off.</p>
+      <div class="button-row">
+        <button id="mcp-start" type="button" class="button button--primary">Start bridge</button>
+        <button id="mcp-stop" type="button" class="button button--subtle">Stop bridge</button>
+      </div>
+      <details class="mcp-setup">
+        <summary>Set up the MCP bridge</summary>
+        <ol class="settings-hint">
+          <li>In a checkout of this repository, run <code>npm ci</code>.</li>
+          <li>Run <code id="mcp-install-command">npm run mcp:install -- &lt;extension id&gt;</code>. Add <code>--modules teams,sharepoint</code> to expose only some modules.</li>
+          <li>Paste the printed <code>mcpServers</code> entry into your MCP client's configuration.</li>
+          <li>Turn on MCP access for a module above, then choose <strong>Start bridge</strong>.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <span class="section-label">About</span>
+    <p class="settings-hint">M365 Tools <span id="about-version"></span>. Teams Chat Exporter and Planner Exporter, combined.</p>
+  </div>
+</div>
