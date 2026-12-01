@@ -64,7 +64,9 @@ for (const module of Object.values(BACKGROUND_MODULES)) {
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   if (isShellMessage(message)) {
-    if (sender.id !== chrome.runtime.id || sender.tab) return false; // extension pages only
+    // Extension pages only (side panel, popup, module pages — also when opened in a tab).
+    // Content scripts report the web page's URL, so they never match.
+    if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) return false;
     void handleShell(message as ShellMessage).then(sendResponse, (error: unknown) =>
       sendResponse({ ok: false, error: formatError(error) })
     );
@@ -143,7 +145,17 @@ async function applySettings(next: M365Settings): Promise<void> {
 // Content scripts: registered only for enabled modules
 // ---------------------------------------------------------------------------
 
-async function syncContentScripts(forceReregister = false): Promise<void> {
+// Install, start-up and settings changes can all ask for a sync at once;
+// run them one after another so the same id is never registered twice.
+let syncQueue: Promise<void> = Promise.resolve();
+
+function syncContentScripts(forceReregister = false): Promise<void> {
+  const run = syncQueue.then(() => syncContentScriptsNow(forceReregister));
+  syncQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function syncContentScriptsNow(forceReregister: boolean): Promise<void> {
   const registered = await chrome.scripting.getRegisteredContentScripts();
   const registeredIds = new Set(registered.map((script) => script.id));
   const remove: string[] = [];

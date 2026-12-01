@@ -1,0 +1,36 @@
+name: Release
+
+# Publishes a release with the extension zip when a v* tag matching
+# package.json's version is pushed (npm version patch && git push --follow-tags).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the tag
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "package.json says $tag but the pushed tag is $GITHUB_REF_NAME"; exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" releases/m365-tools-$TAG.zip --title "M365 Tools $TAG" --target "$GITHUB_SHA" --generate-notes

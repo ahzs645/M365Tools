@@ -484,8 +484,10 @@ async function start(): Promise<void> {
   applySettings(settings);
   notifyTabChange();
 
-  const requested = new URL(location.href).searchParams.get("tool");
-  if (requested && toolsById.has(requested)) openTool(requested);
+  const params = new URL(location.href).searchParams;
+  const requested = params.get("tool");
+  if (params.get("view") === "settings") openSettings();
+  else if (requested && toolsById.has(requested)) openTool(requested);
 }
 
 void start();
