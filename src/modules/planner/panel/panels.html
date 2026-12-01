@@ -1,1 +1,155 @@
-<!-- planner panels: replaced by the module port -->
+<!-- Planner tools (Planner Exporter popup). Wired by src/modules/planner/panel/index.ts. -->
+
+<div id="panel-planner-export" class="tool-panel planner-panel" hidden>
+  <p id="planner-export-status" class="planner-status" role="status" hidden></p>
+
+  <section class="utility-card planner-context" aria-label="Current page">
+    <dl class="planner-context__rows">
+      <dt class="planner-plan-label">Plan:</dt>
+      <dd class="planner-plan-name">-</dd>
+      <dt>Type:</dt>
+      <dd class="planner-plan-type">-</dd>
+      <dt>Token:</dt>
+      <dd class="planner-token-status">-</dd>
+      <dt>API Access:</dt>
+      <dd class="planner-api-status">-</dd>
+    </dl>
+  </section>
+
+  <section id="planner-jira-export" class="utility-card" hidden>
+    <button id="planner-btn-browser-jira" type="button" class="button button--primary">Export plan for Jira</button>
+    <p class="utility-card__body">Open a fresh copy of this plan to collect all cards and checklists.</p>
+  </section>
+
+  <section class="planner-section">
+    <span class="section-label">Export Tasks</span>
+    <div id="planner-mode-selection" class="radio-group" role="radiogroup" aria-label="Extraction mode">
+      <label class="radio">
+        <input type="radio" name="planner-extraction-mode" value="quick" checked />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label">
+          <span class="radio__title">Quick</span>
+          <span class="radio__description">Grid data only - fast extraction</span>
+        </span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="planner-extraction-mode" value="detailed" />
+        <span class="radio__indicator" aria-hidden="true"></span>
+        <span class="radio__label">
+          <span class="radio__title">Detailed</span>
+          <span class="radio__description">Opens each task - includes checklists, notes</span>
+        </span>
+      </label>
+    </div>
+    <div class="button-row">
+      <button id="planner-btn-export" type="button" class="button button--primary">Extract Plan Data</button>
+    </div>
+    <div id="planner-export-progress" class="planner-progress" hidden>
+      <div class="planner-progress__text">Extracting...</div>
+      <div class="planner-progress__track"><div id="planner-progress-bar" class="planner-progress__bar"></div></div>
+      <div id="planner-progress-detail" class="planner-progress__detail"></div>
+    </div>
+  </section>
+
+  <p class="settings-hint settings-hint--muted">Navigate to Planner or To Do to extract data</p>
+</div>
+
+<div id="panel-planner-add-task" class="tool-panel planner-panel" hidden>
+  <p id="planner-add-task-status" class="planner-status" role="status" hidden></p>
+  <section class="utility-card planner-context" aria-label="Current page">
+    <dl class="planner-context__rows">
+      <dt class="planner-plan-label">Plan:</dt>
+      <dd class="planner-plan-name">-</dd>
+      <dt>Type:</dt>
+      <dd class="planner-plan-type">-</dd>
+      <dt>Token:</dt>
+      <dd class="planner-token-status">-</dd>
+    </dl>
+  </section>
+  <p id="planner-add-task-todo" class="settings-hint settings-hint--muted" hidden>Add task is not available for Microsoft To Do.</p>
+  <section id="planner-add-task-form" class="planner-section">
+    <div class="field">
+      <label class="field__label" for="planner-task-title">Task Title</label>
+      <input id="planner-task-title" class="input" type="text" placeholder="Enter task title..." />
+    </div>
+    <div class="field">
+      <label class="field__label" for="planner-bucket-select">Bucket</label>
+      <div class="field-group field-group--inline">
+        <select id="planner-bucket-select" class="input">
+          <option value="">Select a bucket...</option>
+        </select>
+        <button id="planner-btn-refresh-buckets" type="button" class="button button--subtle" title="Refresh buckets" aria-label="Refresh buckets">&#8635;</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="planner-task-due-date">Due Date <span class="field__optional">(optional)</span></label>
+      <input id="planner-task-due-date" class="input" type="date" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="planner-task-priority">Priority</label>
+      <select id="planner-task-priority" class="input">
+        <option value="5">Medium (Default)</option>
+        <option value="1">Urgent</option>
+        <option value="3">Important</option>
+        <option value="9">Low</option>
+      </select>
+    </div>
+    <div class="button-row">
+      <button id="planner-btn-add-task" type="button" class="button button--secondary">Add Task</button>
+    </div>
+    <p id="planner-add-task-result" class="planner-status" role="status" hidden></p>
+  </section>
+</div>
+
+<div id="panel-planner-import" class="tool-panel planner-panel" hidden>
+  <section class="utility-card">
+    <h3 class="utility-card__title">Import Tasks</h3>
+    <p class="utility-card__body">Create tasks from a CSV file</p>
+    <div class="button-row">
+      <button id="planner-btn-import-csv" type="button" class="button button--primary">Import from CSV</button>
+    </div>
+  </section>
+</div>
+
+<div id="panel-planner-jira-sync" class="tool-panel planner-panel" hidden>
+  <section class="utility-card">
+    <h3 class="utility-card__title">Jira sync workspace</h3>
+    <p class="utility-card__body">Preview and apply Jira changes to the Planner Premium plan in this tab.</p>
+    <p class="planner-premium-hint settings-hint settings-hint--muted" hidden>Start from the destination Planner Premium plan.</p>
+    <div class="button-row">
+      <button id="planner-btn-jira-sync" type="button" class="button button--primary">Open import workspace</button>
+    </div>
+    <p id="planner-jira-sync-status" class="flow-status" role="status"></p>
+  </section>
+</div>
+
+<div id="panel-planner-leadership" class="tool-panel planner-panel" hidden>
+  <section class="utility-card">
+    <h3 class="utility-card__title">Leadership view</h3>
+    <p class="utility-card__body">A read-only summary of the Planner Premium plan in this tab.</p>
+    <p class="planner-premium-hint settings-hint settings-hint--muted" hidden>Start from the destination Planner Premium plan.</p>
+    <div class="button-row">
+      <button id="planner-btn-leadership-view" type="button" class="button button--primary">Leadership view</button>
+    </div>
+    <p id="planner-leadership-status" class="flow-status" role="status"></p>
+  </section>
+</div>
+
+<div id="panel-planner-jira-review" class="tool-panel planner-panel" hidden>
+  <p class="planner-premium-hint settings-hint settings-hint--muted" hidden>Start from the destination Planner Premium plan.</p>
+  <section class="utility-card">
+    <div id="planner-popup-review"></div>
+  </section>
+</div>
+
+<div id="panel-planner-results" class="tool-panel planner-panel" hidden>
+  <section class="planner-section">
+    <span class="section-label">Recent Exports</span>
+    <div id="planner-history-list" class="planner-history">
+      <p class="planner-history__empty">No exports yet</p>
+    </div>
+    <div class="button-row">
+      <button id="planner-btn-view-results" type="button" class="button button--secondary">View Last Export</button>
+    </div>
+  </section>
+</div>

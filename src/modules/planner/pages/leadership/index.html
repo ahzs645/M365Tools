@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Planner leadership view</title>
+    <link rel="stylesheet" href="../sync/workspace.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Leadership view</h1>
+      <section>
+        <a id="plan" hidden>Open Planner plan</a>
+        <button id="refresh">Refresh</button>
+        <p id="status" role="status"></p>
+      </section>
+      <table hidden>
+        <thead>
+          <tr><th scope="col">Task</th><th scope="col">Bucket</th><th scope="col">Start</th><th scope="col">Finish</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

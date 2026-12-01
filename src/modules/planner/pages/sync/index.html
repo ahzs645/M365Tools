@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jira to Planner Premium</title>
+    <link rel="stylesheet" href="./workspace.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Jira to Planner Premium</h1>
+      <section aria-label="Destination">
+        <button id="connect">Connect destination plan</button>
+        <output id="target"></output>
+        <div class="controls" aria-label="MCP bridge">
+          <output id="bridge-state">Checking the MCP bridge…</output>
+          <button id="start">Start MCP bridge</button>
+          <button id="stop">Stop bridge</button>
+        </div>
+        <p class="hint">
+          MCP access and reviewed writes for Planner are set in M365 Tools → Settings → MCP bridge.
+          <button id="open-settings" class="link">Open M365 Tools</button>
+        </p>
+      </section>
+      <section aria-label="Mapping preset">
+        <h2>Jira board preset</h2>
+        <p>Maps Jira status and category into Planner buckets. Copies Jira references and reporting details into task notes.</p>
+        <p>Skips the Jira Meetings category, the meeting and meetings labels, and the exclude-from-planner label.</p>
+        <label><input id="original" type="checkbox" checked /> Include the original Planner buckets</label>
+        <button id="check-buckets">Check buckets</button>
+        <button id="add-buckets">Add missing buckets</button>
+      </section>
+      <section aria-label="Jira export">
+        <label>Jira export <input id="file" type="file" accept=".json,.csv,application/json,text/csv" /></label>
+        <p id="loaded-export" hidden></p>
+        <div class="controls" id="csv-settings" hidden>
+          <label>Jira site origin <input id="origin" type="url" placeholder="https://example.atlassian.net" /></label>
+          <label>Jira project ID <input id="project-id" inputmode="numeric" /></label>
+          <label>Jira CSV time zone <input id="time-zone" placeholder="America/Vancouver" /></label>
+        </div>
+        <button id="preview">Preview changes</button>
+        <button id="preview-labels">Preview combined labels</button>
+        <button id="preview-dates">Preview planned dates</button>
+        <button id="apply" disabled>Apply selected</button>
+        <p>Review up to ten changes per apply. Keep the connected plan tab open.</p>
+      </section>
+      <section id="label-review" aria-label="Combined labels" hidden>
+        <h2>Combined labels</h2>
+        <p id="label-summary"></p>
+        <details id="label-slots"><summary>Review new label names</summary><ul id="new-labels"></ul></details>
+        <details id="label-overflow"><summary>Values retained in card notes</summary><ul id="overflow-labels"></ul></details>
+        <button id="prepare-labels" disabled>Prepare next label slots</button>
+      </section>
+      <p id="status" role="status"></p>
+      <label id="unchanged-control" hidden><input type="checkbox" id="show-unchanged" /> Show unchanged rows</label>
+      <table hidden id="results" aria-label="Planner sync preview">
+        <thead>
+          <tr>
+            <th scope="col">Apply</th>
+            <th scope="col">Issue</th>
+            <th scope="col">Planner task</th>
+            <th id="change-column" scope="col">Bucket</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

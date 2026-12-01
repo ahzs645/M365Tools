@@ -1,1 +1,18 @@
-{}
+{
+  "permissions": ["alarms", "downloads"],
+  "host_permissions": [
+    "https://graph.microsoft.com/*",
+    "https://planner.cloud.microsoft/*",
+    "https://tasks.office.com/*",
+    "https://to-do.office.com/*",
+    "https://substrate.office.com/*",
+    "https://project.microsoft.com/*",
+    "https://*.project.microsoft.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["planner/page/contextBridge.js", "planner/page/fetchOverride.js", "planner/page/todoPageApi.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
