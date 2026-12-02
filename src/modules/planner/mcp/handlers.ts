@@ -4,6 +4,7 @@
  * module and MCP settings and refuses writes unless "Allow reviewed writes" is
  * on for Planner; {@link plannerMcp.isWrite} decides which calls write.
  */
+import { openServicePage } from "../../../background/servicePages.ts";
 import type { BackgroundMcp, McpToolHandler } from "../../../background/types.ts";
 import {
   apply,
@@ -22,7 +23,30 @@ import {
   setupBuckets
 } from "../sync/worker.ts";
 
+import { isPlannerUrl, plannerMessage, PREMIUM_PLAN_URL, type PlannerPageSummary } from "../protocol.ts";
+import { matchingTabs, tabSummary } from "../../teams/mcp/shared.ts";
+import { sendToTab } from "../../../shared/chrome.ts";
+
+import { readTasks } from "./readTasks.ts";
+
 const handlers: Record<string, McpToolHandler> = {
+  planner_open_page: input => openServicePage(input.service === "todo" ? "todo" : "planner", input),
+  planner_read_tasks: readTasks,
+  async planner_list_tabs() {
+    const tabs = await matchingTabs(isPlannerUrl);
+    const summaries = await Promise.all(tabs.map(async (tab) => {
+      const reply = await sendToTab<PlannerPageSummary>(tab.id!, plannerMessage("getPageSummary"), { frameId: 0 });
+      const page = reply.ok ? reply.response : undefined;
+      return {
+        ...tabSummary(tab),
+        name: page?.name ?? null,
+        service: page?.serviceType ?? null,
+        planType: page?.planType ?? null,
+        premiumDestination: PREMIUM_PLAN_URL.test(tab.url ?? "")
+      };
+    }));
+    return { tabs: summaries };
+  },
   planner_get_leadership_view: () => readLeadership(),
   planner_get_sync_plan: () => getSyncPlan(),
   planner_preview_jira_sync: (input) => preview(input.snapshot),

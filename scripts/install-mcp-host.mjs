@@ -3,6 +3,7 @@
 // client.
 //
 //   npm run mcp:install -- <extension-id> [chrome|chrome-for-testing|chromium] [--modules teams,sharepoint,planner]
+import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -20,7 +21,8 @@ const [extensionId, browser = "chrome"] = args;
 if (!/^[a-p]{32}$/.test(extensionId ?? "")) {
   throw new Error("Supply the M365 Tools extension ID from chrome://extensions.");
 }
-if (modules) {
+if (modulesFlag >= 0) {
+  if (!modules?.trim()) throw new Error("Supply at least one module after --modules.");
   const unknown = modules.split(",").filter((id) => !MODULE_IDS.includes(id.trim()));
   if (unknown.length) throw new Error(`Unknown module(s): ${unknown.join(", ")}. Use ${MODULE_IDS.join(", ")}.`);
 }
@@ -42,8 +44,9 @@ const nativeDir =
     : join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), linux[browser], "NativeMessagingHosts"));
 const launchDir = process.env.M365_TOOLS_LAUNCH_DIR ?? join(homedir(), ".m365-tools");
 const launcher = join(launchDir, "native-host");
-const host = fileURLToPath(new URL("../src/mcp/host.ts", import.meta.url));
-const server = fileURLToPath(new URL("../src/mcp/server.ts", import.meta.url));
+const bundled = existsSync(new URL("./server.mjs", import.meta.url));
+const host = fileURLToPath(new URL(bundled ? "./host.mjs" : "../src/mcp/host.ts", import.meta.url));
+const server = fileURLToPath(new URL(bundled ? "./server.mjs" : "../src/mcp/server.ts", import.meta.url));
 const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
 
 await mkdir(nativeDir, { recursive: true });
@@ -85,6 +88,7 @@ console.log(
       mcpServers: {
         m365_tools: {
           command: process.execPath,
+          ...(socketDir ? { env: { M365_TOOLS_SOCKET_DIR: socketDir } } : {}),
           args: [server, ...(modules ? ["--modules", modules] : [])]
         }
       }

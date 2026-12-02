@@ -334,7 +334,7 @@ const moveCalendar = (direction: "previous" | "next", from: string) =>
   request<CalendarSnapshot>("moveCalendar", { direction, from }, false);
 
 async function connectCalendar(): Promise<CalendarSnapshot> {
-  await request("calendar");
+  await request("calendar", {}, true, 2000);
   try {
     return await request<CalendarSnapshot>("listCalendar", {}, false, 7000);
   } catch (error) {

@@ -39,6 +39,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run package
+      - run: npm run test:package
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
       - name: Name the zips
         run: |
           version="$(node -p "require('./package.json').version")"

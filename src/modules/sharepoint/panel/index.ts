@@ -1,3 +1,4 @@
+import { listTool, mountLists } from "./extract.ts";
 /**
  * SharePoint & Stream side-panel tools, ported from the Teams Chat Exporter
  * toolbar popup: Transcript (copy, VTT, TXT, series batch) and Recording
@@ -175,6 +176,25 @@ const OTHER_SITE_HINT = "Open a meeting recording or recap in Teams, SharePoint 
 // Transcript
 // ---------------------------------------------------------------------------
 
+type TranscriptFormat = "copy" | "vtt" | "txt";
+
+export async function saveTranscript(tabId: number, format: TranscriptFormat): Promise<string> {
+  const reply = await context.sendToTab<TranscriptReply>(tabId, sharepointMessage("extractTranscript"), { timeoutMs: 30000 });
+  const data = reply.ok ? reply.response : null;
+  if (!data?.success) throw new Error(data?.error || "Couldn't get the transcript. Play the recording and try again.");
+  if (format === "copy") {
+    try {
+      await navigator.clipboard.writeText(data.vtt ?? "");
+    } catch {
+      throw new Error("Couldn't copy to the clipboard. Try downloading subtitles.");
+    }
+    return "Transcript copied to the clipboard.";
+  }
+  const filename = `transcript-${data.title}.${format}`;
+  saveFile(format === "vtt" ? data.vtt ?? "" : data.txt ?? "", filename, format === "vtt" ? "text/vtt;charset=utf-8" : "text/plain;charset=utf-8");
+  return `Saved ${filename}.`;
+}
+
 function mountTranscript(tool: PanelTool): void {
   const el = {
     page: element("sharepoint-transcript-page"),
@@ -253,55 +273,24 @@ function mountTranscript(tool: PanelTool): void {
     render();
   });
 
-  const withTranscript = async (key: "copy" | "vtt" | "txt", button: HTMLElement, onData: (reply: TranscriptReply) => void | Promise<void>) => {
+  const withTranscript = async (format: TranscriptFormat, button: HTMLElement) => {
     if (isDisabled(button) || currentTab?.id === undefined) return;
-    busy.transcript = key;
+    busy.transcript = format;
     render(true);
     setStatus(el.status, "Getting transcript…");
-
-    const reply = await context.sendToTab<TranscriptReply>(currentTab.id, sharepointMessage("extractTranscript"), { timeoutMs: 30000 });
-    busy.transcript = null;
-    render(true);
-
-    const response = reply.ok ? reply.response : null;
-    if (!response || !response.success) {
-      setStatus(el.status, response?.error || "Couldn't get the transcript. Play the recording for a few seconds and try again.", "error");
-      return;
-    }
     try {
-      await onData(response);
+      setStatus(el.status, await saveTranscript(currentTab.id, format), "success");
     } catch (error) {
-      setStatus(el.status, `Something went wrong: ${error instanceof Error ? error.message : String(error)}`, "error");
+      setStatus(el.status, error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      busy.transcript = null;
+      render(true);
     }
   };
 
-  el.copy.addEventListener("click", () =>
-    withTranscript("copy", el.copy, async (reply) => {
-      try {
-        await navigator.clipboard.writeText(reply.vtt ?? "");
-      } catch {
-        setStatus(el.status, "Couldn't copy to the clipboard. Try one of the download buttons instead.", "error");
-        return;
-      }
-      setStatus(el.status, "Transcript copied to the clipboard.", "success");
-    })
-  );
-
-  el.vtt.addEventListener("click", () =>
-    withTranscript("vtt", el.vtt, (reply) => {
-      const filename = `transcript-${reply.title}.vtt`;
-      saveFile(reply.vtt ?? "", filename, "text/vtt;charset=utf-8");
-      setStatus(el.status, `Saved ${filename}.`, "success");
-    })
-  );
-
-  el.txt.addEventListener("click", () =>
-    withTranscript("txt", el.txt, (reply) => {
-      const filename = `transcript-${reply.title}.txt`;
-      saveFile(reply.txt ?? "", filename, "text/plain;charset=utf-8");
-      setStatus(el.status, `Saved ${filename}.`, "success");
-    })
-  );
+  for (const format of ["copy", "vtt", "txt"] as const) {
+    el[format].addEventListener("click", () => void withTranscript(format, el[format]));
+  }
 
   el.batch.addEventListener("click", async () => {
     if (isDisabled(el.batch) || currentTab?.id === undefined) return;
@@ -490,9 +479,10 @@ const recordingTool: PanelTool = {
 
 export const sharepointPanel: PanelModule = {
   module: "sharepoint",
-  tools: [transcriptTool, recordingTool],
+  tools: [listTool, transcriptTool, recordingTool],
   mount(panelContext) {
     context = panelContext;
+    mountLists(panelContext);
     mountTranscript(transcriptTool);
     mountRecording(recordingTool);
   }

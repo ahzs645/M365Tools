@@ -62,6 +62,7 @@ type SendResponse = (response?: unknown) => void;
   // ============================================
 
   let plannerContext: BridgeContext | null = null;
+  let pageReady = false;
 
   function injectScript(filename: string): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -493,6 +494,24 @@ type SendResponse = (response?: unknown) => void;
         sendResponse({ success: true });
         return true;
 
+      case "getPageSummary": {
+        const bridge = document.getElementById("planner-exporter-bridge");
+        const data = bridge?.getAttribute("data-planner-context");
+        let page = plannerContext;
+        try {
+          if (data) page = JSON.parse(data) as BridgeContext;
+        } catch { /* The next update will retry. */ }
+        if (page?.url && page.url !== location.href) page = null;
+        const todo = location.hostname === "to-do.office.com" || page?.serviceType === "todo";
+        sendResponse({
+          ready: pageReady,
+          serviceType: todo ? "todo" : "planner",
+          planType: page?.planType ?? null,
+          name: (todo ? page?.listName : page?.planName) || null,
+          id: (todo ? page?.listId : page?.planId) || null
+        });
+        return false;
+      }
       case "getContext":
         return handleGetContext(sendResponse);
 
@@ -524,6 +543,11 @@ type SendResponse = (response?: unknown) => void;
       // TO DO PAGE API HANDLERS
       // These forward API calls to the page context where CORS doesn't apply
       // ============================================
+
+      case "readToDoTaskPage":
+        return forwardToPage(callPageApi("TODO_API_READ_TASK_PAGE", {
+          listId: request.listId, offset: request.offset, limit: request.limit
+        }), sendResponse);
 
       case "getToDoListsViaPage":
         return forwardToPage(callPageApi("TODO_API_GET_LISTS", {}), sendResponse);
@@ -633,6 +657,7 @@ type SendResponse = (response?: unknown) => void;
       }
 
       startContextMonitor();
+      pageReady = true;
       console.log("[PlannerExporter] Context monitor started");
     } catch (err) {
       console.error("[PlannerExporter] Init error:", err);

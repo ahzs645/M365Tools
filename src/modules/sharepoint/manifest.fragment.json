@@ -1,5 +1,5 @@
 {
-  "permissions": ["webRequest"],
+  "permissions": ["webRequest", "downloads"],
   "host_permissions": [
     "*://*.sharepoint.com/*",
     "*://teams.microsoft.com/*",

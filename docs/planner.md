@@ -50,12 +50,17 @@ Chrome previews and MCP previews list excluded issues with their reasons. The ma
 
 Use **Planner → Leadership view** in the side panel to reopen a live, read-only view of the **In Progress** and **Review and Assessment** Planner buckets. It includes the saved Planner dates. The same view is available through `planner_get_leadership_view`.
 
+In the unzipped release, use `companion/planner/planner_xlsx.py` in the Excel command above. The AI import prompt is beside it in `companion/planner/AI_IMPORT_PROMPT.md`.
+
 ### MCP and repeat runs
 
-Set up the shared MCP bridge as described in the [README](../README.md#mcp-bridge-optional) (`npm run mcp:install -- EXTENSION_ID`, optionally `--modules planner`). In **Settings → MCP bridge**, turn on **Planner tools**, and turn on **Allow reviewed writes** only when you want to apply a preview. In **Jira sync workspace**, connect the plan; the workspace shows the bridge state and can start it. The tool names below are unchanged from Planner Exporter; replace an old `planner_premium` MCP entry with `m365_tools`.
+Set up the shared MCP bridge as described in the [README](../README.md#mcp-bridge-optional) (`npm run mcp:install -- EXTENSION_ID`, optionally `--modules planner`). In **Settings → MCP bridge**, turn on **Planner tools**, and turn on **Allow reviewed writes** only when you want to apply a preview. In **Jira sync workspace**, connect the plan; the workspace shows the bridge state and can start it. Existing Planner Exporter tool names still work. Replace an old `planner_premium` MCP entry with `m365_tools`.
 
 | MCP tool | Purpose |
 | --- | --- |
+| `planner_open_page` | Reuse a Planner or To Do tab, or open one in the background. |
+| `planner_read_tasks` | Read tasks from the selected Basic plan or an exact To Do list, with pagination. |
+| `planner_list_tabs` | Discover open plans and To Do lists. Sync tools use the destination connected in the Jira sync workspace. |
 | `planner_get_sync_plan` | Verify the connected Premium plan and list its buckets. |
 | `planner_setup_sync_buckets` | Preview the preset and add approved missing buckets. |
 | `planner_preview_jira_sync` | Compare a Jira sync JSON file with Planner. |

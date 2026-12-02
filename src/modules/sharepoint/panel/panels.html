@@ -51,3 +51,95 @@
 
   <p class="flow-status sharepoint-status" id="sharepoint-recording-status" role="status" aria-live="polite" hidden></p>
 </div>
+
+<div id="panel-sharepoint-lists" class="tool-panel">
+  <fieldset id="sp-extract-controls" class="sp-extract-controls">
+    <div id="sp-builder" hidden></div>
+    <nav id="sp-views" aria-label="SharePoint view" hidden>
+      <button type="button" class="button" id="sp-view-article">Preset</button>
+      <button type="button" class="button" id="sp-view-browse">Browse</button>
+    </nav>
+    <div id="sp-dashboard" hidden>
+      <div class="sp-title-row"><p id="sp-destination"></p><button class="button button--subtle" id="sp-dashboard-edit">Edit preset</button></div>
+      <button id="sp-keep" hidden class="button button--primary">Save preset locally</button>
+      <section class="utility-card"><div class="sp-title-row"><h3 class="utility-card__title">Statistics</h3>
+        <button type="button" class="button button--subtle" id="sp-recount">Refresh</button></div>
+        <dl class="sp-stats" id="sp-stats"></dl></section>
+      <section class="utility-card"><h3 class="utility-card__title">Filters</h3>
+        <label id="sp-filter-control"><span id="sp-filter-label">Status</span><select class="input" id="sp-article-status"></select></label>
+        <div class="sp-dates" id="sp-filter-dates"><label>Created from (UTC)<input type="date" class="input" id="sp-start"></label>
+          <label>Through (UTC)<input type="date" class="input" id="sp-end"></label></div>
+        <div class="sp-matches" aria-live="polite"><strong id="sp-count">—</strong><span id="sp-match-label">Articles matching filters</span></div>
+      </section>
+      <details class="utility-card" id="sp-dash-fields"><summary>Article and file fields</summary></details>
+      <section class="utility-card"><h3 class="utility-card__title" id="sp-data-label">Export articles</h3>
+        <button class="button button--primary" data-article-export="json">Export metadata JSON</button>
+        <button class="button button--secondary" data-article-export="full">Export JSON with file lists</button>
+        <button class="button button--secondary" data-article-export="csv">Export CSV</button>
+      </section>
+      <section class="utility-card"><h3 class="utility-card__title">Download files</h3>
+        <button class="button button--secondary" data-article-export="photos">Download photos</button>
+        <button class="button button--secondary" data-article-export="documents">Download documents</button>
+        <button class="button button--primary" data-article-export="bundle">Download JSON, photos and documents</button>
+      </section>
+      <section class="utility-card" id="sp-report-section"><h3 class="utility-card__title">Payment report</h3>
+        <p class="flow-hint" id="sp-report-hint"></p>
+        <button class="button button--secondary" data-article-export="report">Export payment report JSON</button>
+      </section>
+    </div>
+    <section class="utility-card">
+      <label>SharePoint tab<select class="input" id="sp-source"></select></label>
+      <label>Find a site<input class="input" id="sp-search" type="search" placeholder="Site name"></label>
+      <button class="button button--secondary" id="sp-find">Search sites</button>
+      <label>Site<select class="input" id="sp-site"></select></label>
+      <label>List or library<select class="input" id="sp-list"></select></label>
+    </section>
+    <section class="utility-card" id="sp-options" hidden>
+      <h3 class="utility-card__title">Pull options</h3>
+      <div class="utility-actions"><button class="button button--primary" id="sp-new">Build a preset</button>
+        <button class="button button--secondary" id="sp-edit">Edit current preset</button></div>
+      <label>Saved preset<select class="input" id="sp-saved"></select></label>
+      <label>Import preset file<input class="input" type="file" accept=".json,application/json" id="sp-import"></label>
+      <div id="sp-browse-fields"><div id="sp-field-pickers">
+        <fieldset><legend>Article or item fields</legend><div class="sp-field-actions">
+          <button class="button button--subtle" type="button" id="sp-all-article-fields">All</button>
+          <button class="button button--subtle" type="button" id="sp-default-article-fields">Default</button>
+        </div><div id="sp-fields"></div></fieldset>
+        <fieldset id="sp-file-picker" hidden><legend>File metadata fields</legend><div class="sp-field-actions">
+          <button class="button button--subtle" type="button" id="sp-all-file-fields">All</button>
+          <button class="button button--subtle" type="button" id="sp-default-file-fields">Default</button>
+        </div><div id="sp-file-fields"></div></fieldset>
+      </div></div>
+      <label>Match column<select class="input" id="sp-match"></select></label>
+      <label id="sp-value-label" hidden>Exact value<input class="input" id="sp-value"></label>
+      <label>Created from (UTC)<input type="date" class="input" id="sp-from"></label>
+      <label>Created through (UTC)<input type="date" class="input" id="sp-through"></label>
+      <label>Items per request<input class="input" id="sp-page-size" type="number" min="1" max="100" value="50"></label>
+      <label>File format<select class="input" id="sp-format"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
+      <label>Preset name<input class="input" maxlength="100" id="sp-name" placeholder="e.g. Accepted articles"></label>
+      <div class="utility-actions">
+        <button class="button button--secondary" id="sp-save">Save preset locally</button>
+        <button class="button button--secondary" id="sp-share">Download preset</button>
+      </div>
+      <div class="utility-actions">
+        <button class="button button--secondary" id="sp-preview">Preview first page</button>
+        <button class="button button--primary" id="sp-export">Export items</button>
+      </div>
+      <pre id="sp-sample" hidden></pre>
+      <details id="sp-folders" hidden>
+        <summary>Article folders and files</summary>
+        <p class="flow-hint">Preview the direct files in every folder matching your filters.</p>
+        <button class="button button--secondary" id="sp-folder-preview">Preview article folders</button>
+        <p id="sp-folder-summary" role="status"></p>
+        <ul id="sp-folder-list"></ul>
+        <label>Download contents<select class="input" id="sp-mode">
+          <option value="metadata">Metadata only</option><option value="photos">Photos only</option>
+          <option value="documents">Documents only</option><option value="everything">Everything</option>
+        </select></label>
+        <button class="button button--primary" id="sp-folder-download" disabled>Download from preview</button>
+      </details>
+    </section>
+  </fieldset>
+  <p class="flow-status" id="sp-status" role="status" aria-live="polite"></p>
+  <button class="button button--secondary" id="sp-cancel" hidden>Cancel export</button>
+</div>

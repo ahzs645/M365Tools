@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "name": "Accepted articles",
+  "fields": ["ID", "Title", "Internal_x0020_Status", "Volume", "Issue", "Created"],
+  "equals": { "field": "Internal_x0020_Status", "value": "Accepted" },
+  "format": "csv"
+}

@@ -10,7 +10,7 @@ background router, and a shared core. Everything is TypeScript.
 | Module id    | Covers | Source |
 | ------------ | ------ | ------ |
 | `teams`      | Chat/channel export, chat viewer, My meetings | TeamsChatExport |
-| `sharepoint` | Meeting transcripts (copy/VTT/TXT, series batch) and recording downloads on Teams recaps, SharePoint and Stream | TeamsChatExport |
+| `sharepoint` | Site and list discovery, preset-based item exports, meeting transcripts and recording downloads | extraction-extension and TeamsChatExport |
 | `planner`    | Planner/Planner Premium/To Do export, import, Jira ⇄ Planner Premium sync, leadership view | plannerpremium |
 
 Each module can be switched off in **Settings → Modules** (`src/core/featureFlags.ts`).

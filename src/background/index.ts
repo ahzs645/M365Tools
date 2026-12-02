@@ -25,6 +25,7 @@ import {
 } from "../core/messages.ts";
 import { MODULE_IDS, type ModuleId } from "../core/modules.ts";
 import { chromeStore } from "../shared/chrome.ts";
+import { connectedPages, focusConnectedPage } from "./servicePages.ts";
 import { createMcpBridge } from "./mcpBridge.ts";
 import { BACKGROUND_MODULES } from "./modules.ts";
 import { NOT_HANDLED, type BackgroundContext } from "./types.ts";
@@ -106,6 +107,11 @@ async function handleShell(message: ShellMessage): Promise<unknown> {
       await chrome.storage.local.set({ [SURFACE_STORAGE_KEY]: message.surface });
       await applySurface(message.surface);
       return { ok: true, data: message.surface };
+    case "connectedPages":
+      return { ok: true, data: await connectedPages() };
+    case "focusConnectedPage":
+      await focusConnectedPage(message.tabId);
+      return { ok: true };
     case "mcpState":
       return { ok: true, data: mcpBridge.state() };
     case "mcpStart":
@@ -183,9 +189,9 @@ async function syncContentScriptsNow(forceReregister: boolean): Promise<void> {
   if (add.length) await chrome.scripting.registerContentScripts(add);
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  // An update can change script definitions: register everything afresh.
-  void ready.then(() => syncContentScripts(true)).catch((error) => console.error(error));
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // Only extension updates can change an already registered definition.
+  void ready.then(() => syncContentScripts(reason === "update")).catch((error) => console.error(error));
 });
 void ready.then(() => syncContentScripts()).catch((error) => console.error(error));
 

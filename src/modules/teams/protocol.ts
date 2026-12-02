@@ -55,6 +55,7 @@ export const SHAREPOINT_ACTIONS = [
   "startBatchTranscript",
   "cancelBatchTranscript",
   "getBatchTranscriptStatus",
+  "getRecapContext",
   "getRecapOccurrences",
   // MCP (background) → content: download methods of the frame with the player
   "getRecordingInfo",
@@ -167,6 +168,8 @@ export interface ExtractionProgress {
 /** `getState` reply. */
 export interface ChatStateReply {
   currentChat: string;
+  calendar?: boolean;
+  chatOpen?: boolean;
 }
 
 /** `openResults` / `download` reply. */
@@ -183,6 +186,8 @@ export type ExportActiveChatReply =
 
 /** `getTranscriptStatus` reply. */
 export interface TranscriptStatusReply {
+  recap?: boolean;
+  series?: boolean;
   available: boolean;
   hasVideo: boolean;
   isVideoPage: boolean;

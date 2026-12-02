@@ -26,6 +26,7 @@ export interface McpToolDefinition<Schema = unknown> {
   /** True when the tool can change data. Read-only tools may still read private data. */
   write: boolean;
   destructive?: boolean;
+  navigation?: boolean;
   schema: Schema;
 }
 

@@ -114,6 +114,20 @@ async function copyStatic() {
   }
 }
 
+async function buildCompanions() {
+  await cp(join(root, "README.md"), join(dist, "README.md"));
+  await cp(join(root, "docs"), join(dist, "docs"), { recursive: true });
+  await cp(join(modulesDir, "planner/tools"), join(dist, "companion/planner"), { recursive: true });
+  const outdir = join(dist, "companion/mcp");
+  await esbuildBuild({
+    entryPoints: ["host", "server"].map(name => join(root, "src/mcp", name + ".ts")),
+    outdir, bundle: true, platform: "node", target: "node22.18", format: "esm",
+    outExtension: { ".js": ".mjs" },
+    banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' }
+  });
+  await cp(join(root, "scripts/install-mcp-host.mjs"), join(outdir, "install-mcp-host.mjs"));
+}
+
 async function writeManifest() {
   const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(await readFile(join(root, "src/manifest.base.json"), "utf8"));
@@ -140,6 +154,7 @@ async function run() {
     const contexts = await Promise.all(esbuildOptions(scripts).map((o) => esbuildContext(o)));
     await Promise.all(contexts.map((c) => c.watch()));
     await copyStatic();
+    await buildCompanions();
     await writeManifest();
     console.log("Watching pages, background and module scripts…");
     return;
@@ -147,6 +162,7 @@ async function run() {
   await viteBuild(viteConfig(pages));
   await Promise.all(esbuildOptions(scripts).map((o) => esbuildBuild(o)));
   await copyStatic();
+  await buildCompanions();
   await mkdir(dist, { recursive: true });
   await writeManifest();
   console.log(`Built ${Object.keys(pages).length} pages and ${scripts.length + 1} scripts into dist/.`);

@@ -25,11 +25,13 @@ interface BrowserReply {
 function selectedModules(): ModuleId[] {
   const flag = process.argv.indexOf("--modules");
   const raw = flag >= 0 ? process.argv[flag + 1] : process.env.M365_TOOLS_MODULES;
-  if (!raw) return [...MODULE_IDS];
+  if (raw === undefined && flag < 0) return [...MODULE_IDS];
+  if (!raw?.trim()) throw new Error("Supply at least one module after --modules.");
   const ids = raw.split(",").map((value) => value.trim()).filter(Boolean);
   const unknown = ids.filter((id) => !isModuleId(id));
   if (unknown.length) throw new Error(`Unknown module(s): ${unknown.join(", ")}. Use ${MODULE_IDS.join(", ")}.`);
-  return ids as ModuleId[];
+  if (!ids.length) throw new Error("Supply at least one module.");
+  return [...new Set(ids)] as ModuleId[];
 }
 
 async function callBrowser(tool: string, input: unknown): Promise<BrowserReply> {
@@ -75,8 +77,11 @@ const server = new McpServer(
   {
     instructions: [
       `Tools for ${modules.map((id) => MODULES[id].label).join(", ")} run through the signed-in Chrome tabs of the M365 Tools extension.`,
-      "Use the list-tabs tool of a module to find a tab, and pass its tabId when several are open.",
-      "For Planner writes, review the preview and pass the exact Jira issue IDs before applying any changes."
+      "Use an open-page tool to reuse or open a background tab. Handle choose_tab and sign_in_required before issuing reads. Pass the returned tabId to page tools.",
+      ...(modules.includes("planner") ? [
+        "Use planner_read_tasks for named To Do lists and Basic plans. Planner sync tools use the destination connected in the Jira sync workspace. Check planner_get_sync_plan before previewing changes.",
+        "For Planner writes, review the preview and pass the exact Jira issue IDs before applying changes."
+      ] : [])
     ].join(" ")
   }
 );
@@ -90,7 +95,7 @@ for (const [name, definition] of Object.entries(allTools(modules))) {
       // The SDK accepts a zod object schema.
       inputSchema: definition.schema as never,
       annotations: {
-        readOnlyHint: !definition.write,
+        readOnlyHint: !definition.write && !definition.navigation,
         destructiveHint: definition.destructive ?? false,
         openWorldHint: true
       }

@@ -50,6 +50,14 @@ const errorMessage = (error: unknown): string => (error instanceof Error ? error
 // Teams (chat) messages
 // ---------------------------------------------------------------------------
 
+const visible = (selectors: string): boolean =>
+  [...document.querySelectorAll<HTMLElement>(selectors)].some(node => node.getClientRects().length > 0 && !node.closest('[aria-hidden="true"], [hidden]'));
+
+const recapContext = () => ({
+  series: visible('[data-testid="intelligent-recap-instance-select-dropdown"], [data-testid="intelligent-recap-call-select-dropdown"]'),
+  recap: visible('#intelligent-recap-focus-container, [id="com.microsoft.chattabs.recap"][aria-selected="true"], [aria-label="Audio recap"]')
+});
+
 function handleTeams(request: Request, sendResponse: SendResponse): boolean {
   // My meetings actions are answered by teams/content/meetings.js.
   if (request.action.startsWith("meetings:")) return false;
@@ -62,7 +70,12 @@ function handleTeams(request: Request, sendResponse: SendResponse): boolean {
       // Sub-frames (e.g. a Stream player iframe) only answer if they host a
       // chat, so their <h2> video title can't win the race against the top frame.
       if (!IS_TOP_FRAME && !FRAME_RELEVANCE.extractActiveChat()) return false;
-      sendResponse({ currentChat: getCurrentChatName() });
+      sendResponse({
+        currentChat: getCurrentChatName(),
+        chatOpen: visible('[id^="chat-header-"], [data-tid="chat-header-title"], [data-tid="thread-header-title"], [data-tid="message-pane-list-viewport"], [data-tid="chat-pane-message"], #message-list'),
+        calendar: /(?:^|[\/#])calendar(?:[/?#]|$)/i.test(location.href) ||
+          visible('iframe[title="Calendar"], [aria-label="Calendar"][aria-pressed="true"]')
+      });
       return true;
 
     case "extractActiveChat":
@@ -124,6 +137,9 @@ function handleSharePoint(request: Request, sendResponse: SendResponse): boolean
       sendResponse({ received: true });
       return true;
 
+    case "getRecapContext":
+      sendResponse(recapContext());
+      return false;
     case "getRecapOccurrences":
       return runInOneFrame("startBatchTranscript", async () => {
         const result = await sendBatchCommand("inventory");
@@ -186,8 +202,11 @@ function handleSharePoint(request: Request, sendResponse: SendResponse): boolean
       // last, so the most useful frame's answer arrives first.
       const hasVideo = !!document.querySelector("video");
       const onVideoPage = isVideoPage();
+      const { series, recap } = recapContext();
       const build = (r: TranscriptReadiness): TranscriptStatusReply => ({
         available: r.ready,
+        series,
+        recap,
         hasVideo,
         isVideoPage: onVideoPage,
         source: r.source,
@@ -199,7 +218,7 @@ function handleSharePoint(request: Request, sendResponse: SendResponse): boolean
         sendResponse(build(local));
         return false;
       }
-      if (!hasVideo && !onVideoPage && !IS_TOP_FRAME) return false;
+      if (!hasVideo && !onVideoPage && !recap && !IS_TOP_FRAME) return false;
       void getBackgroundTranscriptReadiness().then((bg) => {
         const r = bg.ready ? bg : local;
         if (r.ready) sendResponse(build(r));

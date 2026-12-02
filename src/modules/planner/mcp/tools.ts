@@ -9,6 +9,25 @@ import { guid } from "../sync/core.ts";
 const numberId = z.string().regex(/^\d{1,30}$/);
 
 export const plannerTools: Record<string, McpToolDefinition<z.ZodType>> = {
+  planner_open_page: {
+    label: "Open or reuse Planner or To Do",
+    description: "Find or open a background Planner or To Do tab. Supply a plan or list URL to open that exact page. For a named To Do list, open To Do and pass its tabId and name to planner_read_tasks.",
+    schema: z.strictObject({ service: z.enum(["planner", "todo"]), url: z.url().max(8192).optional(), tabId: z.number().int().nonnegative().optional() }),
+    write: false, navigation: true
+  },
+  planner_read_tasks: {
+    label: "Read Basic plan or To Do list tasks",
+    description: "Read a page of tasks in a specific tab. For To Do pass a list name or resourceId, or use the selected list. Duplicate names return choices. For Basic Planner, pass the plan resourceId to check the destination. Use nextOffset for more.",
+    schema: z.strictObject({ tabId: z.number().int().nonnegative(), name: z.string().trim().min(1).max(500).optional(), resourceId: z.string().min(1).max(2048).optional(),
+      offset: z.number().int().nonnegative().optional(), limit: z.number().int().min(1).max(100).optional() }),
+    write: false
+  },
+  planner_list_tabs: {
+    label: "List Planner and To Do tabs",
+    description: "List open Planner and To Do pages with their plan or list name. To use sync tools, connect a destination in the Jira sync workspace and check planner_get_sync_plan.",
+    schema: z.strictObject({}),
+    write: false
+  },
   planner_get_sync_plan: {
     label: "Read the connected Planner Premium plan",
     description: "Read the bound Premium plan, its buckets and task count.",

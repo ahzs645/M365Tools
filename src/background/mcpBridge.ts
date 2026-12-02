@@ -7,6 +7,7 @@
  *   2. MCP access is on for that module (Settings → MCP bridge), and
  *   3. for a writing call, "Allow reviewed writes" is on for that module.
  */
+import { clearConnectedPages } from "./servicePages.ts";
 import { formatError } from "../core/errors.ts";
 import { disabledMcpMessage, disabledModuleMessage, mcpWritesMessage } from "../core/featureFlags.ts";
 import { NATIVE_HOST_NAME, type McpResultMessage, type NativeHostEvent } from "../core/mcp.ts";
@@ -44,6 +45,7 @@ export function createMcpBridge(
     port = undefined;
     mode = "off";
     old?.disconnect();
+    clearConnectedPages();
     return state();
   }
 
@@ -73,7 +75,7 @@ export function createMcpBridge(
     mode = "starting";
 
     const ready = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("The M365 Tools native host did not start. Run `npm run mcp:install -- <extension id>`.")), 5000);
+      const timer = setTimeout(() => reject(new Error("The M365 Tools native host did not start. Run the installer shown in Settings → MCP bridge.")), 5000);
       current.onDisconnect.addListener(() => {
         clearTimeout(timer);
         const message = chrome.runtime.lastError?.message || "The M365 Tools native host disconnected.";
@@ -121,6 +123,7 @@ export function createMcpBridge(
     start,
     stop,
     onSettingsChanged() {
+      clearConnectedPages(id => context.settings().modules[id] && context.settings().mcp[id].enabled);
       if (port && !anyMcpEnabled()) stop();
     }
   };

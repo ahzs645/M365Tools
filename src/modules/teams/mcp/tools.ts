@@ -8,9 +8,15 @@ import type { McpToolDefinition } from "../../../core/mcp.ts";
 const tabId = z.number().int().nonnegative().optional();
 
 export const teamsTools: Record<string, McpToolDefinition<z.ZodType>> = {
+  teams_open_page: {
+    label: "Open or reuse Teams",
+    description: "Get a Teams or Calendar tab. Creates a background tab when needed. If several tabs match, select one using tabId. A Microsoft sign-in redirect brings the tab forward.",
+    schema: z.strictObject({ view: z.enum(["teams", "calendar"]).default("teams"), tabId }),
+    write: false, navigation: true
+  },
   teams_list_tabs: {
     label: "List open Teams tabs",
-    description: "List the Teams tabs open in Chrome (teams.microsoft.com and teams.cloud.microsoft) with tab ID, title, URL and whether each is the active tab of its window.",
+    description: "List the Teams tabs open in Chrome (teams.microsoft.com and teams.cloud.microsoft) with tab ID, title, URL active state, reachability, Calendar state, and the current chat name when available.",
     write: false,
     schema: z.strictObject({})
   },

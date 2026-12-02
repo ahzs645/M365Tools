@@ -58,6 +58,8 @@ let context: PanelContext;
 // Chat export
 // ---------------------------------------------------------------------------
 
+export let extractChatFromLauncher: (tabId: number) => Promise<void>;
+
 function mountChatExport(): void {
   const el = {
     card: element("teams-page-card"),
@@ -220,9 +222,8 @@ function mountChatExport(): void {
     return false;
   });
 
-  el.extract.addEventListener("click", async () => {
-    if (isDisabled(el.extract) || currentTab?.id === undefined) return;
-    const tabId = currentTab.id;
+  extractChatFromLauncher = async (tabId) => {
+    if (extracting) return;
     extracting = true;
     extractTabId = tabId;
     render(true);
@@ -240,6 +241,9 @@ function mountChatExport(): void {
     }
     setStatus(el.status, "Extracting messages… Progress is shown here and on the page, and the viewer opens when it finishes.", "success");
     armWatchdog();
+  };
+  el.extract.addEventListener("click", () => {
+    if (!isDisabled(el.extract) && currentTab?.id !== undefined) void extractChatFromLauncher(currentTab.id);
   });
 
   mountAdvancedSettings();
@@ -370,6 +374,7 @@ function mountMeetings(): void {
 
   const update = async () => {
     const tab = await context.activeTab();
+    element<HTMLButtonElement>("teams-open-meetings").disabled = classifyUrl(tab?.url).site !== "teams";
     hint.textContent =
       classifyUrl(tab?.url).site === "teams"
         ? "Uses the Teams tab that is open now to read your Calendar and Meeting Chats."
@@ -378,9 +383,9 @@ function mountMeetings(): void {
 
   element("teams-open-meetings").addEventListener("click", async () => {
     const tab = await context.activeTab();
-    const query: Record<string, string> = {};
-    if (tab?.id !== undefined && classifyUrl(tab.url).site === "teams") query.tab = String(tab.id);
-    await context.openPage("teams", "meetings", query);
+    if (tab?.id !== undefined && classifyUrl(tab.url).site === "teams") {
+      await context.openPage("teams", "meetings", { tab: String(tab.id) });
+    }
   });
 
   context.onActiveTabChanged(() => {

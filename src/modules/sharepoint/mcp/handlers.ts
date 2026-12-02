@@ -1,9 +1,12 @@
+import { catalog, readForMcp, matchingFolders, folderFiles } from "../listReader.ts";
+import { savedPresets, siteOfPage } from "../extraction.ts";
 /**
  * SharePoint & Stream MCP tools, extension side (read-only). Tool names and
  * inputs match ./tools.ts. Transcripts come from the same content-script
  * action the side panel uses, so speaker names are the ones the extension
  * produces for Copy / Download.
  */
+import { openServicePage } from "../../../background/servicePages.ts";
 import type { McpToolHandler } from "../../../background/types.ts";
 import {
   RESULT_BUDGET_BYTES,
@@ -165,6 +168,20 @@ async function getTranscript(input: Record<string, unknown>) {
 }
 
 export const sharepointMcpHandlers: Record<string, McpToolHandler> = {
+  async sharepoint_list_site_tabs() {
+    const tabs = await chrome.tabs.query({ url: "https://*.sharepoint.com/*" });
+    return { tabs: tabs.flatMap(t => {
+      const siteUrl = !t.pendingUrl && siteOfPage(t.url);
+      return siteUrl ? [{ tabId: t.id, siteUrl, title: t.title, active: t.active }] : [];
+    }) };
+  },
+  sharepoint_open_site: input => openServicePage("sharepoint-site", input),
+  sharepoint_browse_lists: catalog,
+  sharepoint_list_presets: async () => ({ presets: await savedPresets() }),
+  sharepoint_preview_folders: matchingFolders,
+  sharepoint_list_folder_files: folderFiles,
+  sharepoint_read_list: readForMcp,
+  sharepoint_open_recording: input => openServicePage("sharepoint", input),
   sharepoint_list_tabs: listTabs,
 
   async sharepoint_get_transcript_status(input) {

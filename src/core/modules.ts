@@ -37,7 +37,7 @@ export const MODULES: Record<ModuleId, ModuleInfo> = {
   sharepoint: {
     id: "sharepoint",
     label: "SharePoint & Stream",
-    description: "Meeting transcripts (copy, VTT, TXT) and recording downloads on Teams recaps, SharePoint and Stream.",
+    description: "Browse and export SharePoint lists and libraries with presets, and download transcripts and recordings.",
     defaultEnabled: true,
     mcpPrefix: "sharepoint_",
     mcpHasWrites: false

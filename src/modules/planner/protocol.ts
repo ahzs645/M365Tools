@@ -39,11 +39,13 @@ export const PLANNER_BACKGROUND_ACTIONS = [
 
 /** Content-script actions (panel/background → Planner or To Do tab). */
 export const PLANNER_CONTENT_ACTIONS = [
+  "getPageSummary",
   "refreshContext",
   "getContext",
   "extractPlan",
   "addTask",
   "getBuckets",
+  "readToDoTaskPage",
   "getToDoListsViaPage",
   "createToDoTaskViaPage",
   "addToDoSubtaskViaPage"
@@ -106,6 +108,17 @@ export const PLANNER_HOST_MATCHES = [
   "https://tasks.office.com/*",
   "https://to-do.office.com/*"
 ];
+
+export const isPlannerUrl = (url: string | undefined): boolean =>
+  !!url && PLANNER_HOST_MATCHES.some((pattern) => url.startsWith(pattern.slice(0, -1)));
+
+export interface PlannerPageSummary {
+  ready?: boolean;
+  serviceType: "planner" | "todo";
+  planType: "basic" | "premium" | null;
+  name: string | null;
+  id: string | null;
+}
 
 /** Matches a Planner Premium plan URL (the Jira export / sync / leadership tools need one). */
 export const PREMIUM_PLAN_URL = /^https:\/\/planner\.cloud\.microsoft\/[^?#]*\/premiumplan\/[0-9a-f-]{36}(?:[/?#]|$)/i;

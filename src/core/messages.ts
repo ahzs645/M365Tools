@@ -50,6 +50,8 @@ export type ShellMessage =
   | { module: "shell"; action: "getSettings" }
   | { module: "shell"; action: "saveSettings"; settings: M365Settings }
   | { module: "shell"; action: "setSurface"; surface: Surface }
+  | { module: "shell"; action: "connectedPages" }
+  | { module: "shell"; action: "focusConnectedPage"; tabId: number }
   | { module: "shell"; action: "mcpState" }
   | { module: "shell"; action: "mcpStart" }
   | { module: "shell"; action: "mcpStop" };

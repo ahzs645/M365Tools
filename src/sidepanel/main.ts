@@ -3,6 +3,9 @@
  * each module's tool panels, and Settings (surface, theme, modules, MCP).
  */
 import "./styles.css";
+import type { ConnectedPage } from "../background/servicePages.ts";
+import { mountThisPage } from "./thisPage.ts";
+import { classifyUrl } from "../modules/teams/protocol.ts";
 
 import { formatError } from "../core/errors.ts";
 import { defaultSettings, type M365Settings } from "../core/featureFlags.ts";
@@ -65,6 +68,7 @@ let settings: M365Settings = defaultSettings();
 const settingsListeners: Array<(settings: M365Settings) => void> = [];
 const tabListeners: Array<(tab: chrome.tabs.Tab | undefined) => void> = [];
 const toolsById = new Map<string, { tool: PanelTool; module: ModuleId }>();
+let refreshThisPage: (() => void) | undefined;
 let currentTool: string | null = null;
 let windowId: number | undefined;
 
@@ -145,13 +149,12 @@ function renderLauncher(): void {
     label.textContent = MODULES[id].label;
     const grid = document.createElement("div");
     grid.className = "app-grid";
-    grid.setAttribute("role", "list");
+    grid.setAttribute("role", "group");
     grid.setAttribute("aria-label", `${MODULES[id].label} tools`);
     for (const tool of panel.tools) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "app-tile";
-      button.setAttribute("role", "listitem");
       button.dataset.toolId = tool.id;
       button.dataset.searchTerms = `${tool.title} ${tool.subtitle} ${tool.searchTerms ?? ""} ${MODULES[id].label}`.toLowerCase();
       button.dataset.status = "ready";
@@ -170,7 +173,20 @@ function renderLauncher(): void {
         badge.textContent = tool.badge;
         button.append(badge);
       }
-      button.addEventListener("click", () => openTool(tool.id));
+      button.addEventListener("click", async () => {
+        if (tool.id === "teams-chat-viewer") {
+          await context.openPage("teams", "results");
+          return;
+        }
+        if (tool.id === "teams-meetings") {
+          const tab = await activeTab();
+          if (tab?.id !== undefined && classifyUrl(tab.url).site === "teams") {
+            await context.openPage("teams", "meetings", { tab: String(tab.id) });
+            return;
+          }
+        }
+        openTool(tool.id);
+      });
       grid.append(button);
       visible += 1;
     }
@@ -240,6 +256,7 @@ function goHome(): void {
   el.detail.classList.remove("is-active");
   el.launcher.hidden = false;
   el.launcher.classList.add("is-active");
+  refreshThisPage?.();
   el.search.focus();
 }
 
@@ -250,7 +267,10 @@ el.back.addEventListener("click", () => {
   if (entry?.tool.onBack?.()) return;
   goHome();
 });
-el.search.addEventListener("input", applySearch);
+el.search.addEventListener("input", () => {
+  applySearch();
+  refreshThisPage?.();
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !el.detail.hidden && !(event.target instanceof HTMLInputElement)) el.back.click();
 });
@@ -364,8 +384,43 @@ function renderMcpState(state: McpBridgeState): void {
   el.mcpStatus.textContent = `Bridge: ${label}.${state.error ? ` ${state.error}` : ""}`;
   el.mcpStart.disabled = state.mode !== "off";
   el.mcpStop.disabled = state.mode === "off";
-  el.mcpInstall.textContent = `npm run mcp:install -- ${state.extensionId}`;
+  el.mcpInstall.textContent = `node companion/mcp/install-mcp-host.mjs ${state.extensionId}`;
 }
+
+const connectedDetails = $("#connected-pages") as HTMLDetailsElement;
+const connectedList = $("#connected-page-list");
+let connectedSnapshot = "";
+let readingConnections = false;
+async function refreshConnections() {
+  if (readingConnections || !connectedDetails.open || !connectedDetails.getClientRects().length || document.hidden) return;
+  readingConnections = true;
+  try {
+    const pages = await shell<ConnectedPage[]>({ module: "shell", action: "connectedPages" });
+    const snapshot = JSON.stringify(pages);
+    if (snapshot === connectedSnapshot) return;
+    connectedSnapshot = snapshot;
+    connectedList.replaceChildren(...pages.map(page => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button--subtle";
+      button.textContent = page.title + " · Tab " + page.tabId;
+      button.title = "Bring this " + page.service + " page to the front";
+      button.addEventListener("click", () => {
+        void shell({ module: "shell", action: "focusConnectedPage", tabId: page.tabId })
+          .catch(error => showToast("warning", "Page unavailable", formatError(error)));
+      });
+      return button;
+    }));
+    if (!pages.length) connectedList.textContent = "No pages connected through MCP.";
+  } catch (error) {
+    connectedSnapshot = "";
+    connectedList.textContent = formatError(error);
+  } finally {
+    readingConnections = false;
+  }
+}
+connectedDetails.addEventListener("toggle", () => void refreshConnections());
+window.setInterval(() => void refreshConnections(), 2000);
 
 async function refreshMcpState(): Promise<void> {
   try {
@@ -481,6 +536,7 @@ async function start(): Promise<void> {
       showToast("error", `${MODULES[id].label} panel failed`, formatError(error));
     }
   }
+  refreshThisPage = mountThisPage(context, () => !el.launcher.hidden && !document.hidden && !el.search.value.trim());
   applySettings(settings);
   notifyTabChange();
 

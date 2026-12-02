@@ -5,6 +5,7 @@
  *
  * Page world; injected by the Planner content script on to-do.office.com.
  */
+import { readCollection } from "../lib/readCollection.ts";
 import { pageGlobals as w } from "../lib/pageGlobals.ts";
 import type { Json } from "../lib/loose.ts";
 import { TODO_SUBSTRATE_API, buildToDoTaskPayload, type ToDoTaskInput } from "../lib/todo.ts";
@@ -15,12 +16,14 @@ interface PageApiRequest {
   listId?: string;
   taskData?: ToDoTaskInput;
   taskId?: string;
+  offset?: number;
+  limit?: number;
   text?: string;
   isCompleted?: boolean;
 }
 
 // Only handle specific request types (NOT responses)
-const validRequestTypes = ["TODO_API_GET_LISTS", "TODO_API_GET_TASKS", "TODO_API_CREATE_TASK", "TODO_API_ADD_SUBTASK"];
+const validRequestTypes = ["TODO_API_GET_LISTS", "TODO_API_GET_TASKS", "TODO_API_READ_TASK_PAGE", "TODO_API_CREATE_TASK", "TODO_API_ADD_SUBTASK"];
 
 // Listen for API requests from content script
 window.addEventListener("message", async (event: MessageEvent) => {
@@ -45,6 +48,13 @@ window.addEventListener("message", async (event: MessageEvent) => {
         result = await getTasksForList(request.listId);
         break;
 
+      case "TODO_API_READ_TASK_PAGE": {
+        if (!request.listId || [".", ".."].includes(request.listId)) throw new Error("Choose a To Do list first.");
+        const endpoint = TODO_SUBSTRATE_API + "/taskfolders/" + encodeURIComponent(request.listId) + "/tasks?maxPageSize=200";
+        result = await readCollection(endpoint, url => fetch(url, { headers: getAuthHeaders(), redirect: "error" }),
+          request.offset, request.limit);
+        break;
+      }
       case "TODO_API_CREATE_TASK":
         result = await createTask(request.listId, request.taskData ?? {});
         break;
@@ -114,16 +124,8 @@ function rows(data: unknown): Json[] {
 async function getLists() {
   console.log("[ToDoPageApi] Fetching task lists...");
 
-  const response = await fetch(`${TODO_SUBSTRATE_API}/taskfolders?maxPageSize=200`, {
-    headers: getAuthHeaders()
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    throw new Error(`Failed to fetch lists: ${response.status} ${errorText}`);
-  }
-
-  const lists = rows(await response.json());
+  const { rows: lists } = await readCollection(TODO_SUBSTRATE_API + "/taskfolders?maxPageSize=200",
+    url => fetch(url, { headers: getAuthHeaders(), redirect: "error" }));
 
   console.log("[ToDoPageApi] Found", lists.length, "lists");
 

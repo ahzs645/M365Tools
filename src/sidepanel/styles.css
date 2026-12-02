@@ -1823,6 +1823,15 @@ html[data-surface="desktop"] .settings-section--extension {
 /* ---------------------------------------------------------------------------
    M365 Tools shell additions
    --------------------------------------------------------------------------- */
+#this-page-name {
+  overflow-wrap: anywhere;
+}
+
+#this-page-heading,
+#all-tools-heading {
+  margin: 0;
+}
+
 .launcher-section + .launcher-section {
   margin-top: var(--mt-space-16);
 }

@@ -1,3 +1,6 @@
+import { openServicePage } from "../../background/servicePages.ts";
+import { catalog, readRows, matchingFolders, folderFiles } from "./listReader.ts";
+import { savePreset } from "./extraction.ts";
 /**
  * SharePoint & Stream (transcripts and recordings) background.
  *
@@ -99,6 +102,19 @@ export const sharepointBackground: BackgroundModule = {
   async onMessage(message, sender) {
     const tabId = sender.tab?.id;
     switch (message.action) {
+      case "browseLists":
+      case "readList":
+      case "openLibrarySite":
+      case "matchingFolders":
+      case "folderFiles":
+      case "saveExtractionPreset": {
+        if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) throw new Error("Open this tool from the extension.");
+        if (message.action === "saveExtractionPreset") { await savePreset(message.input, message.createOnly === true); return { ok: true }; }
+        if (message.action === "openLibrarySite") return openServicePage("sharepoint-site", { url: message.input });
+        if (message.action === "matchingFolders") return matchingFolders(message.input);
+        if (message.action === "folderFiles") return folderFiles(message.input);
+        return message.action === "browseLists" ? catalog(message.input) : readRows(message.input);
+      }
       case "getSharePointTokens":
         // Refresh from storage in case the worker restarted since capture
         return { tokens: await capturedTokens() };

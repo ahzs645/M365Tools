@@ -13,6 +13,8 @@
     "package": "node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
+    "test:browser": "node test/browser/transcript.mjs && node test/browser/launcher.mjs && node test/browser/meetings.mjs && node test/browser/preset-builder.mjs",
+    "test:package": "node test/browser/packaged-mcp.mjs",
     "mcp": "node src/mcp/server.ts",
     "mcp:install": "node scripts/install-mcp-host.mjs",
     "sync:jira": "node src/modules/planner/cli/sync-from-jira.ts"
@@ -25,6 +27,7 @@
     "@types/chrome": "^0.0.268",
     "@types/node": "^22.9.0",
     "esbuild": "^0.25.4",
+    "playwright": "1.65.1",
     "typescript": "^5.9.2",
     "vite": "^7.1.0"
   },

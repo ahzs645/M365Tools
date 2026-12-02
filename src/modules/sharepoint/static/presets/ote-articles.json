@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "OTE Articles",
+  "fields": ["ID", "Title", "Internal_x0020_Status", "Payment_x0020_Status", "Created"],
+  "format": "json",
+  "view": {
+    "title": "OTE Articles",
+    "statusField": "Internal_x0020_Status",
+    "statuses": ["Draft", "Accepted", "Published", "Rejected"],
+    "cards": [
+      { "label": "Total Articles" },
+      { "label": "Drafts", "field": "Internal_x0020_Status", "value": "Draft" },
+      { "label": "Accepted", "field": "Internal_x0020_Status", "value": "Accepted" },
+      { "label": "Unpaid", "field": "Payment_x0020_Status" }
+    ],
+    "paymentReport": {
+      "accepted": "Accepted",
+      "unpaidField": "Payment_x0020_Status",
+      "amount": "Total_x0020_Payment",
+      "firstName": "Given_x0020_Name",
+      "lastName": "Surname",
+      "email": "e_x002d_Transfer_x0020_Email",
+      "fallbackEmail": "Contact_x0020_Email",
+      "tier": "Article_x0020_Tier",
+      "autodeposit": "Autodeposit"
+    }
+  }
+}

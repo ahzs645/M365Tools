@@ -15,6 +15,7 @@ import type { PanelContext, PanelModule, PanelTool } from "../../../sidepanel/ty
 import { mountPopupReview } from "../sync/popupReview.ts";
 import {
   PREMIUM_PLAN_URL,
+  isPlannerUrl,
   plannerMessage,
   type ExtractionProgress,
   type ExtractionState,
@@ -108,6 +109,13 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return element as T;
 }
 
+export async function openJiraExport(tab: chrome.tabs.Tab): Promise<void> {
+  if (!tab.url || !PREMIUM_PLAN_URL.test(tab.url)) return;
+  const url = new URL(tab.url);
+  url.searchParams.set("plannerJiraExport", "1");
+  await chrome.tabs.create({ url: url.href, windowId: tab.windowId });
+}
+
 type Tone = "info" | "success" | "warning" | "error";
 
 /** Inline status line that hides itself after 5 s, like the popup's. */
@@ -122,11 +130,6 @@ function statusLine(element: HTMLElement): (message: string, tone?: Tone) => voi
       element.hidden = true;
     }, 5000);
   };
-}
-
-// Check if we're on a supported page (Planner or To Do)
-function isSupportedPage(url: string | undefined): boolean {
-  return !!url && (url.includes("planner.cloud.microsoft") || url.includes("tasks.office.com") || url.includes("to-do.office.com"));
 }
 
 const EMPTY_CONTEXT: Partial<PlannerTabContext> = { token: null, planId: null, planName: null, planType: null, serviceType: null };
@@ -324,7 +327,7 @@ function mount(context: PanelContext): void {
       const status = context.currentTool() === TOOL.addTask ? addTaskStatus : exportStatus;
       jiraExport.hidden = !(tab?.url && PREMIUM_PLAN_URL.test(tab.url));
 
-      if (!tab?.id || !isSupportedPage(tab.url)) {
+      if (!tab?.id || !isPlannerUrl(tab.url)) {
         updateContextDisplay(EMPTY_CONTEXT);
         if (!quiet) status("Please navigate to Microsoft Planner or To Do", "warning");
         return;
@@ -581,11 +584,9 @@ function mount(context: PanelContext): void {
 
   byId("planner-btn-browser-jira").addEventListener("click", async () => {
     const tab = await premiumTab();
-    if (!tab?.url) return;
-    const url = new URL(tab.url);
-    url.searchParams.set("plannerJiraExport", "1");
+    if (!tab) return;
     try {
-      await chrome.tabs.create({ url: url.href, windowId: tab.windowId });
+      await openJiraExport(tab);
     } catch (error) {
       exportStatus(formatError(error), "error");
     }

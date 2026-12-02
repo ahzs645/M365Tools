@@ -57,11 +57,13 @@ The side panel follows your system theme, or the theme chosen in Settings.
 
 | Tool | Purpose |
 | --- | --- |
-| `teams_list_tabs` | Open Teams tabs the extension can reach |
+| `teams_open_page` | Find or open Teams or Calendar and return its tab ID. |
+| `teams_list_tabs` | Open Teams tabs with reachability, Calendar state and current chat name |
 | `teams_get_current_chat` | Name of the chat open in a Teams tab |
 | `teams_export_chat` | Extract the open chat, save it like a normal export, and return the newest messages (without avatars or inline images). Long chats can outlast the 32-second MCP timeout; the export still finishes and appears in `teams_list_saved_chats`. |
 | `teams_list_saved_chats`, `teams_get_saved_chat` | Saved extractions, paged |
 | `teams_list_calendar_meetings` | Meetings in the Teams Calendar view (open Calendar in the tab first) |
+| `sharepoint_open_recording` | Open or reuse a supplied SharePoint recording or Stream player link. |
 | `sharepoint_list_tabs` | Tabs with a recap, SharePoint or Stream recording |
 | `sharepoint_get_transcript_status`, `sharepoint_get_transcript` | Transcript availability; the transcript as VTT, TXT or JSON with speaker names, paged with `offset` |
 | `sharepoint_get_recording_info` | Download methods available for the recording (no download) |
