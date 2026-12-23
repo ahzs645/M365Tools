@@ -39,6 +39,7 @@ const settingsListeners: Array<(next: M365Settings, previous: M365Settings) => v
 
 const context: BackgroundContext = {
   settings: () => settings,
+  bridgeRunning: () => mcpBridge.state().mode === "on",
   isEnabled: (id) => settings.modules[id],
   onSettingsChanged: (listener) => {
     settingsListeners.push(listener);
@@ -134,6 +135,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function applySettings(next: M365Settings): Promise<void> {
   const previous = settings;
   settings = next;
+  mcpBridge.onSettingsChanged();
   await syncContentScripts().catch((error) => console.error("[M365 Tools] content script sync failed", error));
   for (const listener of settingsListeners) {
     try {
@@ -142,7 +144,6 @@ async function applySettings(next: M365Settings): Promise<void> {
       console.error(error);
     }
   }
-  mcpBridge.onSettingsChanged();
   const broadcast: SettingsChangedBroadcast = { module: "shell", action: "settingsChanged", settings: next };
   chrome.runtime.sendMessage(broadcast).catch(() => undefined);
 }
@@ -216,11 +217,23 @@ async function applySurface(surface: Surface): Promise<void> {
   }
   if (!("sidePanel" in chrome)) return;
   try {
-    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: surface === "sidepanel" });
+    // Route the icon through the extension action for an explicit activeTab grant.
+    const windowsAccess = settings.modules.windows && settings.mcp.windows.enabled;
+    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: surface === "sidepanel" && !windowsAccess });
     await chrome.sidePanel.setOptions({ path: SIDE_PANEL_PATH, enabled: surface === "sidepanel" });
   } catch (error) {
     console.warn("Unable to set side panel behavior.", error);
   }
 }
 
-void loadSurface().then(applySurface);
+chrome.action.onClicked.addListener(tab => {
+  // Must run synchronously in the toolbar gesture, before awaiting storage.
+  if (chrome.sidePanel?.open) void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined);
+});
+
+context.onSettingsChanged((next, previous) => {
+  if (next.modules.windows !== previous.modules.windows || next.mcp.windows.enabled !== previous.mcp.windows.enabled) {
+    void loadSurface().then(applySurface);
+  }
+});
+void ready.then(loadSurface).then(applySurface);

@@ -12,6 +12,18 @@ background router, and a shared core. Everything is TypeScript.
 | `teams`      | Chat/channel export, chat viewer, My meetings | TeamsChatExport |
 | `sharepoint` | Site and list discovery, preset-based item exports, meeting transcripts and recording downloads | extraction-extension and TeamsChatExport |
 | `planner`    | Planner/Planner Premium/To Do export, import, Jira ⇄ Planner Premium sync, leadership view | plannerpremium |
+| `excel` | Opt-in shared workbook reads from an Excel web task pane | M365 Tools |
+| `windows` | Existing web tabs, one-shot image sharing and opt-in foreground sessions | M365 Tools |
+
+[Excel](excel.md) defaults off. The separate Office.js task pane opens a Chrome external port only after a user shares a workbook. The worker checks the sender, module, MCP and bridge state. It associates the port with one workbook name and one outstanding request at a time. The pane uses ExcelApi 1.7 to resolve a visible worksheet and read a bounded rectangle by index. The loopback HTTPS server serves static assets only. Requests and results use the Chrome port and existing native bridge. Neither the Office runtime nor server is bundled into the extension.
+
+Windows App defaults off and registers no content scripts. With both switches enabled, the toolbar action opens the side panel directly so Chrome can grant temporary tab access. A port binds the review to its panel or popup. Share once transfers one approved JPEG to the worker with a 60-second deadline. Losing application focus or dismissing the toolbar popup after approval preserves that image.
+
+Session mode requires separate approval in the side panel and defaults to 15 minutes. Only an explicit unlimited selection suppresses the session timer. Request deadlines and revocation still apply. The worker accepts one outstanding request for the bound tab. Every request has a unique ID so delayed frames or input acknowledgements cannot satisfy another call. The panel waits for foreground focus, warns before capture and checks the source. The worker checks the source again before returning image content to that caller. Neither mode persists images or grants.
+
+On a transient interruption the worker rejects any pending action and discards the viewport. The original tab, window, URL, control choice and deadline stay in memory. A reopened panel can restore only the matching unbound session. The next foreground image request can reattach a lost debugger before the capture warning. No action is replayed. An unexpected native disconnect revokes other modules and schedules up to three reconnect attempts for a live Windows session. Explicit stop, debugger cancellation by the user, disabled settings, expiration and source navigation still revoke the grant.
+
+Windows input uses a session-only write grant. The session control checkbox defaults on. The worker demands an explicit control flag from the side panel before attaching Chrome’s debugger, plus a matching session, recent image and stable viewport for input. Only layout metrics and fixed mouse/keyboard commands are exposed internally. There is no generic CDP tool. The worker rechecks the tab and focus between input events and detaches on revocation.
 
 Each module can be switched off in **Settings → Modules** (`src/core/featureFlags.ts`).
 When a module is off:
@@ -23,8 +35,7 @@ When a module is off:
 - its MCP tools are refused.
 
 MCP access is a second, per-module opt-in in **Settings → MCP bridge**, off by
-default, with a separate **Allow reviewed writes** switch for modules that can
-write (Planner).
+default. Planner has a separate **Allow reviewed writes** switch. Windows App grants input per session.
 
 ## Layout
 
@@ -89,10 +100,10 @@ MCP client ⇄ stdio ⇄ src/mcp/server.ts ⇄ ~/.m365-tools/bridge.sock ⇄ src
           ⇄ Chrome native messaging (com.m365tools.bridge) ⇄ src/background/mcpBridge.ts ⇄ <id>Background.mcp
 ```
 
-- Tool names start with the module id (`teams_`, `sharepoint_`, `planner_`).
+- Tool names start with the module id (`teams_`, `sharepoint_`, `planner_`, `windows_`, `excel_`).
 - `mcp/tools.ts` (zod, Node only) and `mcp/handlers.ts` (no zod) must list the
   same tool names. `BackgroundMcp.isWrite(tool, input)` decides whether a call
-  writes; writes need **Allow reviewed writes**.
+  writes. The bridge checks the corresponding setting or live session grant.
 - `npm run mcp:install -- <extension id> [--modules teams,sharepoint]` registers
   the native host and prints the MCP client config. `--modules` limits the
   tools the client sees; the extension enforces its own settings regardless.

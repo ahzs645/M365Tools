@@ -24,5 +24,8 @@
     "type": "module"
   },
   "permissions": ["activeTab", "scripting", "sidePanel", "storage", "tabs", "nativeMessaging"],
+  "externally_connectable": {
+    "matches": ["https://localhost/m365-excel/taskpane.html*"]
+  },
   "host_permissions": []
 }

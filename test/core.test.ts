@@ -4,7 +4,7 @@ import { defaultSettings, mergeSettings } from "../src/core/featureFlags.ts";
 import { MODULE_IDS, MODULES, moduleForTool } from "../src/core/modules.ts";
 import { isModuleMessage } from "../src/core/messages.ts";
 
-test("modules are on and MCP access is off by default", () => {
+test("module defaults are respected and MCP access is off by default", () => {
   const settings = defaultSettings();
   for (const id of MODULE_IDS) {
     assert.equal(settings.modules[id], MODULES[id].defaultEnabled);

@@ -10,8 +10,8 @@ const homes = {
   teams: "https://teams.cloud.microsoft/", calendar: "https://teams.cloud.microsoft/",
   planner: "https://planner.cloud.microsoft/", todo: "https://to-do.office.com/tasks/"
 };
-const generation: Record<ModuleId, number> = { teams: 0, planner: 0, sharepoint: 0 };
-export function connectionCheck(module: ModuleId) {
+const generation = { teams: 0, planner: 0, sharepoint: 0 };
+export function connectionCheck(module: keyof typeof generation) {
   const started = generation[module];
   return () => {
     if (started !== generation[module]) throw new Error("The MCP connection changed. Reconnect and retry.");
@@ -39,7 +39,7 @@ function login(href: string) {
   catch { return false; }
 }
 
-const owner = (service: Service): ModuleId => service === "todo" ? "planner" : service === "calendar" ? "teams" : service === "sharepoint-site" ? "sharepoint" : service;
+const owner = (service: Service): keyof typeof generation => service === "todo" ? "planner" : service === "calendar" ? "teams" : service === "sharepoint-site" ? "sharepoint" : service;
 
 export function clearConnectedPages(enabled?: (id: ModuleId) => boolean) {
   for (const module of ["teams", "planner", "sharepoint"] as const) {

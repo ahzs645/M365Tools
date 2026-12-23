@@ -6,6 +6,7 @@ import type { ModuleId } from "../core/modules.ts";
 export interface BackgroundContext {
   /** Current settings (kept in sync with storage). */
   settings(): M365Settings;
+  bridgeRunning(): boolean;
   isEnabled(id: ModuleId): boolean;
   /** Called after settings change and content scripts were re-registered. */
   onSettingsChanged(listener: (settings: M365Settings, previous: M365Settings) => void): void;
@@ -22,6 +23,11 @@ export interface McpCallContext {
 export type McpToolHandler = (input: Record<string, unknown>, context: McpCallContext) => Promise<unknown>;
 
 export interface BackgroundMcp {
+  revoke?(): void;
+  /** Modules without a pause handler are revoked on unexpected host loss. */
+  onBridgeDisconnect?(): void;
+  needsReconnect?(): boolean;
+  sessionWritesAllowed?(input: Record<string, unknown>): boolean;
   /** Keyed by full tool name, e.g. `planner_get_sync_plan`. Must match the module's `mcp/tools.ts`. */
   handlers: Record<string, McpToolHandler>;
   /** Whether this particular call writes. Writes are refused unless allowed in settings. */

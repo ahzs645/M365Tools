@@ -5,6 +5,8 @@ import type { z } from "zod";
 import type { McpToolDefinition } from "../core/mcp.ts";
 import { MODULE_IDS, moduleForTool, type ModuleId } from "../core/modules.ts";
 import { plannerTools } from "../modules/planner/mcp/tools.ts";
+import { excelTools } from "../modules/excel/mcp/tools.ts";
+import { windowsTools } from "../modules/windows/mcp/tools.ts";
 import { sharepointTools } from "../modules/sharepoint/mcp/tools.ts";
 import { teamsTools } from "../modules/teams/mcp/tools.ts";
 
@@ -13,6 +15,8 @@ export type ToolDefinition = McpToolDefinition<z.ZodType>;
 export const TOOLS_BY_MODULE: Record<ModuleId, Record<string, ToolDefinition>> = {
   teams: teamsTools,
   sharepoint: sharepointTools,
+  windows: windowsTools,
+  excel: excelTools,
   planner: plannerTools
 };
 

@@ -2,14 +2,15 @@
 
 One Chrome extension for Microsoft 365 on the web. It combines **Teams Chat Exporter** and
 **Planner Exporter** into a single side-panel toolkit with optional modules and an optional,
-local MCP bridge. It uses your normal Microsoft 365 sign-in; no Azure AD app registration or
-admin consent is needed.
+local MCP bridge. It uses your normal Microsoft 365 sign-in. The optional Excel workflow also requires an approved Office add-in.
 
 | Module | What it does |
 | --- | --- |
 | **Teams** | Extract a chat or channel, browse and export saved chats (JSON, CSV, TXT, HTML), find meetings with **My meetings** |
 | **SharePoint & Stream** | Browse sites, lists and libraries, export selected fields with reusable presets, copy meeting transcripts, download a series or recording |
 | **Planner** | Export Planner, Planner Premium and To Do; import tasks; sync Jira into Planner Premium; leadership view |
+| **Excel** | [Read shared Excel web workbooks through Office.js](docs/excel.md). Requires the separate local add-in server. Off by default. |
+| **Windows App** | List web client tabs, share a reviewed image or start a read-only or interactive session. Off by default. |
 
 Each module is optional (**Settings → Modules**). A module that is off does not run on any
 page: its content scripts are unregistered, its tools are hidden, and its requests and MCP
@@ -46,7 +47,7 @@ macOS and Linux, Node 22.18 or newer.
 2. Copy the extension ID from `chrome://extensions` and run
    `node companion/mcp/install-mcp-host.mjs <extension id>`.
    From a source checkout, use `npm ci` and `npm run mcp:install -- <extension id>`.
-   Add `--modules teams,sharepoint` (any subset of `teams`, `sharepoint`, `planner`) to expose only some modules.
+   Add `--modules teams,sharepoint` (any subset of `teams`, `sharepoint`, `planner`, `windows`, `excel`) to expose only some modules.
 3. Paste the printed `mcpServers` entry into your MCP client's configuration.
 4. In **Settings → MCP bridge**, turn on MCP access for each module you want, then choose **Start bridge**.
    For Planner, **Allow reviewed writes** lets the client apply previewed changes; leave it off for read-only access.
@@ -56,12 +57,47 @@ macOS and Linux, Node 22.18 or newer.
 | Teams | `teams_*`: list tabs, current chat, export the open chat, saved chats, current Calendar meetings | No |
 | SharePoint & Stream | `sharepoint_*`: browse sites, lists and columns, pull items with presets, read transcripts and recording info | No |
 | Planner | `planner_*`: list tabs, connected sync plan, Jira previews, apply reviewed changes, dates, labels, checklist and title audits | With **Allow reviewed writes** |
+| Excel | `excel_list_workbooks`, `excel_list_sheets`, `excel_read_range`, `excel_search`, `excel_list_links`, `excel_get_formulas` | No |
+| Windows App | `windows_list_tabs`, `windows_take_shared_frame`, `windows_request_session_frame`, `windows_send_input` | Interactive sessions only |
 
 The extension checks the module toggle, the MCP toggle and the write permission on every call,
 whatever the MCP client was configured with. A tab change updates the launcher. The MCP tool list
 stays stable for the client session. Use the module’s list-tabs tool to discover the current
 page. Teams and SharePoint page tools accept a tab ID. Planner sync uses the destination
 connected in the Jira sync workspace.
+
+### Excel for the web
+
+Use the [Excel setup guide](docs/excel.md) to run the separate HTTPS task pane from source. Enable the Excel module and its MCP switch, start the bridge, then choose **Share this workbook** in the add-in. Each approved workbook is readable while its pane is connected. Stop from Excel or **Excel → Shared workbooks**. Microsoft requires the add-in to declare `ReadWriteDocument` even for these reads. Check organizational policy before installing or sharing.
+
+### Windows App for the web
+
+Both switches start off. If you filter MCP tools, include `windows` in the existing `--modules` list or `M365_TOOLS_MODULES`. With no filter the server advertises all tools. The extension still enforces both switches.
+
+1. Enable **Settings → Modules → Windows App**, then **Settings → MCP bridge → Windows App tools**. Start the bridge.
+2. Call `windows_list_tabs` with `{}`. It returns only `tabId`, `windowId` and `active` for regular tabs on [Windows App for the web](https://windows.cloud.microsoft/). Active means selected in that window. A landing page can match. Verify the desktop connection yourself.
+3. With the Windows App tab selected, click the **M365 Tools** toolbar icon, even if the panel is already open. This gives Chrome a direct extension action for temporary `activeTab` access. Select **Windows App → Share a visible tab → Preview visible tab**. Inspect the whole image using **Actual size**, then check the review box. Cancel if the image is blank, protected or sensitive.
+
+**Share once** works in either the side panel or the toolbar popup. Choose **Share once**, wait for **Ready**, and switch to Codex. Ask “Get my shared Windows App image for tab 12” using the displayed ID. `windows_take_shared_frame` with `{"tabId":12}` returns the approved JPEG once, even when Chrome loses focus. It expires 60 seconds after preview. Leave the side panel open. The toolbar popup can close automatically after approval.
+
+**Session mode** requires the side panel. After reviewing the preview, choose **15 minutes** (default) or **Until stopped (no time limit)** under **Session duration**. **Allow mouse and keyboard control** starts checked. Uncheck it for read-only access. Check **Allow access for the selected duration**, then click **Start interactive session** or **Start read-only session**. Changing control or duration clears consent. Each new preview defaults to 15 minutes. Any local MCP client with access can request new images of this tab during the session, including content that changes. No further approval is required during that session. Avoid displaying secrets. Keep the side panel open while working.
+
+- Ask Codex “Get a fresh Windows App session image for tab 12” and bring Chrome to the front within 20 seconds. The client calls `windows_request_session_frame` with `{"tabId":12}`. Leave the source tab selected and the window visible.
+- The panel warns for two seconds before each capture or input action. Use **Stop session** to cancel. Each request captures one image. There is no scheduled capture or recording. Requests cannot start a session.
+- Switching tabs or windows, losing focus, a request timeout, or closing the panel pauses the session. Return to the same Windows App tab and reopen the side panel if needed. If you left the tool, open **Share a visible tab**. The next requested image resumes the session automatically. Returning to the tab alone never captures an image. The original 15-minute deadline keeps running during a pause.
+- A temporary debugger disconnect triggers a reconnect attempt on the next requested image. If the native host drops, the bridge retries after 1, 2 and 4 seconds while the grant remains valid. If it stays offline, use **Start bridge**. A browser, extension or service worker restart loses the in-memory grant.
+- An interrupted input may have partially completed. The extension discards that request and the previous coordinates. Check a fresh image before deciding whether to send another action. Clicks, typing and drags are never replayed automatically.
+- **Stop session**, **Stop bridge**, disabling either switch, explicitly canceling Chrome debugging, reloading or navigating the source, moving it to a different window, closing the tab or starting a new review ends the grant. A new session requires a new review.
+
+**Interactive control** uses Chrome’s `debugger` permission, which Chrome grants to the extension as a whole. Use this build only if you trust the extension with that permission. Only an interactive session attaches the debugger to the selected Windows App tab. Chrome displays a debugging notice. Choosing **Cancel** on that notice ends the session. Share once and read-only sessions never attach.
+
+Any local MCP client with bridge access can send input during an interactive session, including actions that modify data. Keep the window in front and watch the panel. To test, ask “Open the MOIS - Dev shortcut and stop at the first screen.” The client should request a fresh session image, locate the shortcut, send one double-click and request another image to check the result. Use a non-sensitive test desktop. Never send passwords, codes or other secrets through input tools.
+
+`windows_send_input` requires a session image less than 90 seconds old and an unchanged viewport. For example, `{"tabId":12,"action":{"kind":"doubleClick","x":0.5,"y":0.5}}` targets the center of the full image. Coordinates range from 0 to 1 from the upper left. Other actions include click, rightClick, move, drag, scroll, type (up to 120 printable US ASCII characters) and key (selected navigation keys and shortcuts). A successful response means Chrome accepted the events. Verify the remote result before repeating any action.
+
+Only one review or session can exist at a time. The extension keeps images in memory. Clients may retain delivered images. The module cannot bypass capture restrictions or detect every masked region. It has no clipboard tool and requires no Windows-side software.
+
+If Chrome reports missing access, click the extension toolbar icon again on the selected source tab. If the panel still shows the older generic “Preview unavailable” message, check that the extension and MCP server are both running the updated build. The offline UI check is `node test/browser/windows.mjs` with an existing Chrome installation. It uses a fresh headless profile with synthetic pixels and mocked extension APIs.
 
 ### Open a service through MCP
 
@@ -142,7 +178,8 @@ npm ci
 npm run dev        # watch build into dist/
 npm run build      # one-off build
 npm run typecheck
-npm test           # node --test: core, MCP bridge, Planner sync
+npm test           # node --test: core, MCP bridge and module fixtures
+node test/browser/excel.mjs # offline Excel add-in and Chrome messaging fixture
 npm run package    # releases/m365-tools-v<version>.zip
 npm run test:package  # verify the ZIP installer, native host and MCP server
 npx playwright install chromium

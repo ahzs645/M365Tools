@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M365 Tools for Excel</title>
+  <style>
+    body { font: 14px/1.45 system-ui, sans-serif; color: #242424; margin: 16px; overflow-wrap: anywhere }
+    header { display: flex; gap: 8px; align-items: center; font-weight: 600 }
+    h1 { font-size: 18px; margin: 16px 0 8px }
+    button { width: 100%; font: inherit; font-weight: 600; padding: 9px; border: 0; border-radius: 4px; color: white; background: #0f6cbd; cursor: pointer }
+    button:hover { background: #115ea3 }
+    button:disabled { background: #eee; color: #595959; cursor: default }
+    #stop { background: #a4262c }
+    #status { padding: 10px; background: #edf5fc; border-radius: 4px }
+    small { color: #555 }
+  </style>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script defer src="./taskpane.js"></script>
+</head>
+<body>
+  <header><img alt="" src="./icon.png" width="24" height="24">M365 Tools</header>
+  <h1 id="book">Share a workbook</h1>
+  <p>Any client with access to your local MCP bridge can repeatedly read values, formulas and links on all visible sheets, including hidden rows and columns, until you stop sharing or close this pane.</p>
+  <p><small>Excel requires read and write permission for Office.js. This bridge only offers reads. Share only content approved for your MCP client.</small></p>
+  <button type="button" id="share" disabled>Share this workbook</button>
+  <button type="button" id="stop" hidden>Stop sharing</button>
+  <p role="status" id="status">Waiting for Excel for the web…</p>
+</body>
+</html>
