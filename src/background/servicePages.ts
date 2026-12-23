@@ -2,15 +2,17 @@ import { siteOfPage, siteRoot, pageInSite } from "../modules/sharepoint/extracti
 import { isTeamsHostname, teamsMessage, sharepointMessage, type ChatStateReply } from "../modules/teams/protocol.ts";
 import { plannerMessage, type PlannerPageSummary } from "../modules/planner/protocol.ts";
 import { sendToTab } from "../shared/chrome.ts";
-import type { ModuleId } from "../core/modules.ts";
+import { inspectOutlookMail } from "../modules/outlook/page.ts";
+import { OUTLOOK_MAIL_HOME, outlookMailUrl } from "../modules/outlook/site.ts";
+import { MODULE_IDS, type ModuleId } from "../core/modules.ts";
 
-export type Service = "teams" | "calendar" | "sharepoint-site" | "sharepoint" | "planner" | "todo";
+export type Service = "teams" | "calendar" | "sharepoint-site" | "sharepoint" | "planner" | "todo" | "outlook";
 export interface ConnectedPage { tabId: number; service: Service; title: string }
 const homes = {
   teams: "https://teams.cloud.microsoft/", calendar: "https://teams.cloud.microsoft/",
-  planner: "https://planner.cloud.microsoft/", todo: "https://to-do.office.com/tasks/"
+  planner: "https://planner.cloud.microsoft/", todo: "https://to-do.office.com/tasks/", outlook: OUTLOOK_MAIL_HOME
 };
-const generation: Record<ModuleId, number> = { teams: 0, planner: 0, sharepoint: 0 };
+const generation = Object.fromEntries(MODULE_IDS.map(id => [id, 0])) as Record<ModuleId, number>;
 export function connectionCheck(module: ModuleId) {
   const started = generation[module];
   return () => {
@@ -27,6 +29,7 @@ function matches(service: Service, href: string): boolean {
   switch (service) {
     case "teams":
     case "calendar": return isTeamsHostname(url.hostname);
+    case "outlook": return !!outlookMailUrl(href);
     case "todo": return url.hostname === "to-do.office.com";
     case "planner": return ["planner.cloud.microsoft", "tasks.office.com"].includes(url.hostname);
     case "sharepoint-site": return !!siteOfPage(href);
@@ -42,7 +45,7 @@ function login(href: string) {
 const owner = (service: Service): ModuleId => service === "todo" ? "planner" : service === "calendar" ? "teams" : service === "sharepoint-site" ? "sharepoint" : service;
 
 export function clearConnectedPages(enabled?: (id: ModuleId) => boolean) {
-  for (const module of ["teams", "planner", "sharepoint"] as const) {
+  for (const module of MODULE_IDS) {
     if (!enabled?.(module)) generation[module]++;
   }
   for (const [id, page] of pages) if (!enabled?.(owner(page.service))) pages.delete(id);
@@ -80,7 +83,7 @@ async function probe(service: Service, tabId: number) {
   } else if (service === "sharepoint" || service === "sharepoint-site") {
     const r = await sendToTab(tabId, sharepointMessage("getRecapContext"), options);
     if (r.ok && r.response) return { name: null };
-  } else {
+  } else if (service !== "outlook") {
     const r = await sendToTab<PlannerPageSummary>(tabId, plannerMessage("getPageSummary"), options);
     if (r.ok && r.response?.ready && r.response.serviceType === service) return { name: r.response.name, resourceId: r.response.id, planType: r.response.planType };
   }
@@ -165,6 +168,22 @@ async function open(service: Service, url: string, exact: boolean, selected?: nu
       if (service === "sharepoint-site" && !pageInSite(href, url)) {
         pages.delete(id);
         return { status: "destination_changed", service, tabId: id };
+      }
+      if (service === "outlook") {
+        const origin = new URL(href).origin;
+        const access = await chrome.permissions.contains({ origins: [origin + "/*"] });
+        check();
+        if (!access) {
+          return { status: "permission_required", tabId: id, service, reused, message: "Grant access from M365 Tools → Outlook Mail." };
+        }
+        const [frame] = await chrome.scripting.executeScript({
+          target: { tabId: id, frameIds: [0] }, world: "ISOLATED", func: inspectOutlookMail, args: [origin, 0, "snapshot"]
+        });
+        check();
+        if (frame?.result?.ready) {
+          rememberPage(tab, service, "Outlook Mail");
+          return { status: "ready", tabId: id, service, reused, title: "Outlook Mail", url: origin + "/mail/" };
+        }
       }
       const state = await probe(service, id);
       check();

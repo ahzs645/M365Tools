@@ -28,7 +28,8 @@ const date = z.iso.date().optional();
 export const presetSchema = z.strictObject({
   version: z.literal(1),
   name: z.string().trim().min(1).max(100),
-  fields: z.array(fieldName).min(1).max(100).refine(a => new Set(a).size === a.length, "Remove duplicate columns."),
+  fieldDefaults: z.literal("ote").optional(),
+  fields: z.array(fieldName).min(1).refine(a => new Set(a).size === a.length, "Remove duplicate columns."),
   view: articleViewSchema.optional(),
   fileFields: z.array(fieldName).max(100).optional(),
   equals: z.strictObject({ field: fieldName, value: z.string().max(500) }).optional(),
@@ -38,6 +39,27 @@ export const presetSchema = z.strictObject({
   format: z.enum(["json", "csv"])
 }).refine(p => !p.createdFrom || !p.createdThrough || p.createdFrom <= p.createdThrough, "The end date precedes the start date.");
 export type Preset = z.infer<typeof presetSchema>;
+// The standalone OTE extractor excludes these system columns before selecting visible fields.
+const excludedOteFields = new Set([
+  "ContentType", "Attachments", "_UIVersionString", "Edit", "LinkTitleNoMenu", "LinkTitle", "DocIcon",
+  "AppAuthor", "AppEditor", "_ComplianceFlags", "_ComplianceTag", "_ComplianceTagWrittenTime",
+  "_ComplianceTagUserId", "_ColorTag", "_ColorHex", "_Emoji", "AccessPolicy", "SharedWith", "SharingHintHash",
+  "CheckoutUser", "CheckedOutTitle", "CheckedOutUserId", "LinkFilenameNoMenu", "LinkFilename", "BaseName",
+  "FileSizeDisplay", "SelectTitle", "SelectFilename", "_VirusStatus", "_VirusVendorID", "_VirusInfo",
+  "TaxCatchAllLabel", "TaxCatchAll", "TaxKeyword", "TaxKeywordTaxHTField", "_ModerationComments", "InstanceID",
+  "Order", "GUID", "WorkflowVersion", "ParentVersionString", "ParentLeafName", "DocConcurrencyNumber",
+  "ParentUniqueId", "StreamHash", "ScopeId", "VirusStatus", "_CopySource", "_HasCopyDestinations", "NoExecute",
+  "ContentVersion", "ComplianceFlags", "ComplianceTag", "ComplianceTagWrittenTime", "ComplianceTagUserId"
+]);
+
+export function resolveFieldDefaults(preset: Preset, visible: Set<string>): Preset {
+  if (preset.fieldDefaults !== "ote") return preset;
+  const { fieldDefaults, ...selection } = preset;
+  const fields = [...visible].filter(f => !excludedOteFields.has(f) && !/^(ows_|_vti_|HTML)/.test(f));
+  return { ...selection, fields: [...new Set(["ID", ...fields])],
+    fileFields: preset.fileFields?.filter(f => visible.has(f)) };
+}
+
 const presetKey = "sharepoint-extraction-presets";
 export async function savedPresets(): Promise<Preset[]> {
   const record = await chrome.storage.local.get(presetKey);

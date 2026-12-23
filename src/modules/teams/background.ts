@@ -10,8 +10,14 @@
  */
 import { NOT_HANDLED, type BackgroundContext, type BackgroundModule } from "../../background/types.ts";
 import type { ModuleMessage } from "../../core/messages.ts";
-import { pageUrl } from "../../shared/chrome.ts";
+import { isFromExtensionPage, pageUrl } from "../../shared/chrome.ts";
+import { installTeamsSessions } from "./mcp/session.ts";
 import { teamsMcpHandlers } from "./mcp/handlers.ts";
+import { beginOrgSignIn, disconnectOrg, pollOrgSignIn } from "./org/auth.ts";
+import { recordOrgDownload } from "./org/mcp.ts";
+import { directoryProfile } from "./org/profile.ts";
+import { orgStatus, refreshStaleGraph, startOrgSync, stopOrgSync } from "./org/sync.ts";
+import { getSnapshot } from "./pages/org/snapshot.ts";
 import { storeExtraction } from "./lib/savedExtractions.ts";
 import {
   OUTLOOK_CALENDAR_MATCHES,
@@ -125,6 +131,11 @@ function traceChatHistory(message: ModuleMessage, sender: chrome.runtime.Message
 // Module
 // ---------------------------------------------------------------------------
 
+const liveBrowseTools = new Set([
+  "teams_connection_status", "teams_search_messages", "teams_list_chats", "teams_read_messages",
+  "teams_list_teams", "teams_find_people", "teams_list_meetings", "teams_get_meeting", "teams_search_transcripts"
+]);
+
 export const teamsBackground: BackgroundModule = {
   id: "teams",
   contentScripts: [
@@ -152,6 +163,8 @@ export const teamsBackground: BackgroundModule = {
   ],
 
   install(context: BackgroundContext) {
+    installTeamsSessions(context);
+    context.onSettingsChanged(settings => { if (!settings.modules.teams) stopOrgSync(); });
     chrome.webRequest.onCompleted.addListener(
       (details) => {
         if (!context.isEnabled("teams")) {
@@ -168,6 +181,37 @@ export const teamsBackground: BackgroundModule = {
   },
 
   async onMessage(message, sender) {
+    if (message.action.startsWith("org:")) {
+      if (!isFromExtensionPage(sender, "src/modules/teams/pages/org/index.html")) return NOT_HANDLED;
+      switch (message.action) {
+        case "org:status": return { ok: true, data: await orgStatus() };
+        case "org:profile": return { ok: true, data: await directoryProfile(message.person, message.snapshotId) };
+        case "org:connect": return { ok: true, data: await beginOrgSignIn(message.tenantId, message.clientId) };
+        case "org:pollSignIn": return { ok: true, data: await pollOrgSignIn() };
+        case "org:disconnect":
+          stopOrgSync();
+          await disconnectOrg();
+          return { ok: true };
+        case "org:sync": return { ok: true, data: await startOrgSync() };
+        case "org:refreshIfStale":
+          await refreshStaleGraph(await getSnapshot());
+          return { ok: true };
+        case "org:downloadResult":
+          recordOrgDownload(message.requestId, message.downloadId, message.error);
+          return { ok: true };
+        default: return NOT_HANDLED;
+      }
+    }
+    if (message.action === "liveBrowse") {
+      // Browser workbench requests are accepted only from extension-owned pages.
+      if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) return NOT_HANDLED;
+      const tool = message.tool;
+      if (typeof tool !== "string" || !liveBrowseTools.has(tool) || !message.input || typeof message.input !== "object") {
+        throw new Error("Choose a Teams search or browsing tool.");
+      }
+      const data = await teamsMcpHandlers[tool](message.input as Record<string, unknown>, { writesAllowed: false });
+      return { ok: true, data };
+    }
     switch (message.action) {
       case "traceChatHistory":
         return traceChatHistory(message, sender);

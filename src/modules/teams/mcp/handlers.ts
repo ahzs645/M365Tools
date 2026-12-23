@@ -3,10 +3,15 @@
  * ./tools.ts; the bridge has already validated inputs with zod there, so the
  * checks here are defensive.
  */
+import {
+  teamsFindPeople, teamsGetMeeting, teamsListChats, teamsListDirectory, teamsListMeetings,
+  teamsLiveStatus, teamsReadMessages, teamsSearchMessages, teamsSearchTranscripts
+} from "./live.ts";
 import { openServicePage } from "../../../background/servicePages.ts";
 import type { McpToolHandler } from "../../../background/types.ts";
 import type { CalendarSnapshot } from "../lib/meetingDiscovery.ts";
 import { readSavedExtractions, storeExtraction } from "../lib/savedExtractions.ts";
+import { orgMcpHandlers } from "../org/mcp.ts";
 import {
   classifyUrl,
   teamsMessage,
@@ -157,6 +162,16 @@ async function listCalendarMeetings(input: Record<string, unknown>) {
 }
 
 export const teamsMcpHandlers: Record<string, McpToolHandler> = {
+  ...orgMcpHandlers,
+  teams_connection_status: teamsLiveStatus,
+  teams_search_messages: teamsSearchMessages,
+  teams_list_chats: teamsListChats,
+  teams_read_messages: teamsReadMessages,
+  teams_list_teams: teamsListDirectory,
+  teams_find_people: teamsFindPeople,
+  teams_list_meetings: teamsListMeetings,
+  teams_get_meeting: teamsGetMeeting,
+  teams_search_transcripts: teamsSearchTranscripts,
   teams_open_page: input => openServicePage(input.view === "calendar" ? "calendar" : "teams", input),
   async teams_list_tabs() {
     const tabs = await matchingTabs(isTeamsUrl);

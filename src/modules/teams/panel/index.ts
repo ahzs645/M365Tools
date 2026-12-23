@@ -8,6 +8,7 @@
  */
 import "./panel.css";
 
+import { mountLiveTeams } from "./live.ts";
 import { MODULES } from "../../../core/modules.ts";
 import type { PanelContext, PanelModule } from "../../../sidepanel/types.ts";
 import { teamsMessage, type ExtractionProgress } from "../protocol.ts";
@@ -420,11 +421,32 @@ const meetingsTool: PanelModule["tools"][number] = {
   searchTerms: "meetings calendar recap recurring series transcripts"
 };
 
+const liveTool: PanelModule["tools"][number] = {
+  id: "teams-live",
+  title: "Search & browse Teams",
+  subtitle: "Find messages, chats, channels, people, meetings and transcripts.",
+  icon: ICONS.chat,
+  searchTerms: "search unread chat channel people meeting transcripts directory"
+};
+
+const orgTool: PanelModule["tools"][number] = {
+  id: "teams-org-explorer",
+  title: "Org explorer",
+  subtitle: "Browse positions, departments, and people from a Microsoft Entra export.",
+  icon: ICONS.viewer,
+  searchTerms: "organization directory people positions roles job titles department entra azure",
+  page: "org"
+};
+
 export const teamsPanel: PanelModule = {
   module: "teams",
-  tools: [exportTool, viewerTool, meetingsTool],
+  tools: [liveTool, orgTool, exportTool, viewerTool, meetingsTool],
   mount(panelContext) {
     context = panelContext;
+    const live = mountLiveTeams(context);
+    liveTool.onOpen = live.open;
+    liveTool.onBack = live.back;
+    liveTool.onClose = live.close;
     mountChatExport();
     mountViewer();
     mountMeetings();

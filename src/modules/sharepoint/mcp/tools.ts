@@ -3,6 +3,7 @@
  * Handlers live in ./handlers.ts and must list the same names.
  */
 import { catalogSchema, rowsSchema, folderFilesSchema } from "../extraction.ts";
+import { searchSchema } from "./search.ts";
 import { z } from "zod";
 import type { McpToolDefinition } from "../../../core/mcp.ts";
 
@@ -16,6 +17,11 @@ export const sharepointTools: Record<string, McpToolDefinition<z.ZodType>> = {
   sharepoint_open_site: {
     label: "Open a SharePoint site", description: "Open or reuse a signed-in SharePoint site tab. Pass its tabId to the catalog and list reader.",
     schema: z.strictObject({ url: z.url().max(2048), tabId }), write: false, navigation: true
+  },
+  sharepoint_search: {
+    label: "Search indexed SharePoint content",
+    description: "Search for keywords in indexed files, pages and list items using a signed-in SharePoint tabId. Defaults to the site in that tab. Choose tenant scope to search across accessible sites on the tab's SharePoint host. Pass nextOffset as offset for additional results.",
+    schema: searchSchema, write: false
   },
   sharepoint_browse_lists: {
     label: "Browse SharePoint sites, lists and columns",

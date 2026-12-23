@@ -1,3 +1,4 @@
+import { outlookTools } from "../modules/outlook/mcp/tools.ts";
 /**
  * Every module's MCP tool definitions (Node side only: these import zod).
  */
@@ -13,7 +14,8 @@ export type ToolDefinition = McpToolDefinition<z.ZodType>;
 export const TOOLS_BY_MODULE: Record<ModuleId, Record<string, ToolDefinition>> = {
   teams: teamsTools,
   sharepoint: sharepointTools,
-  planner: plannerTools
+  planner: plannerTools,
+  outlook: outlookTools
 };
 
 for (const id of MODULE_IDS) {

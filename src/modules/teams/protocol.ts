@@ -41,7 +41,17 @@ export const TEAMS_ACTIONS = [
   "meetings:openChatEntry",
   "meetings:recapDetails",
   "meetings:chatProgress",
-  "meetings:seriesResult"
+  "meetings:seriesResult",
+  // Extension workbench → background
+  "liveBrowse",
+  "org:status",
+  "org:profile",
+  "org:connect",
+  "org:pollSignIn",
+  "org:disconnect",
+  "org:sync",
+  "org:refreshIfStale",
+  "org:downloadResult"
 ] as const;
 
 /** Transcripts and recordings (Teams recap, SharePoint, Stream) → module "sharepoint". */

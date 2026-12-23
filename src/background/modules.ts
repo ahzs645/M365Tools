@@ -1,3 +1,4 @@
+import { outlookBackground } from "../modules/outlook/background.ts";
 import type { ModuleId } from "../core/modules.ts";
 import { plannerBackground } from "../modules/planner/background.ts";
 import { sharepointBackground } from "../modules/sharepoint/background.ts";
@@ -7,5 +8,6 @@ import type { BackgroundModule } from "./types.ts";
 export const BACKGROUND_MODULES: Record<ModuleId, BackgroundModule> = {
   teams: teamsBackground,
   sharepoint: sharepointBackground,
-  planner: plannerBackground
+  planner: plannerBackground,
+  outlook: outlookBackground
 };

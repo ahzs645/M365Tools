@@ -26,7 +26,10 @@ try {
     assert.deepEqual(await readFile(join(dir, "companion/planner", file)), await readFile(join(root, "src/modules/planner/tools", file)));
   }
   const id = "a".repeat(32);
-  const config = JSON.parse(execFileSync(process.execPath, [join(dir, "companion/mcp/install-mcp-host.mjs"), id, "--modules", "planner,sharepoint"], { env }));
+  const installer = join(dir, "companion/mcp/install-mcp-host.mjs");
+  const config = JSON.parse(execFileSync(process.execPath, [installer, id], { env }));
+  assert.equal(config.mcpServers.m365_tools.args.length, 1);
+  const filtered = JSON.parse(execFileSync(process.execPath, [installer, id, "--modules", "planner,sharepoint"], { env }));
   const manifest = JSON.parse(await readFile(join(env.M365_TOOLS_NATIVE_DIR, "com.m365tools.bridge.json")));
   assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${id}/`]);
   host = spawn(manifest.path, [], { stdio: ["pipe", "pipe", "inherit"] });
@@ -44,12 +47,23 @@ try {
   await ready;
   await client.connect(new StdioClientTransport(config.mcpServers.m365_tools));
   const { tools } = await client.listTools();
-  assert.ok(tools.every(tool => /^(planner|sharepoint)_/.test(tool.name)));
+  assert.ok(tools.some(tool => tool.name === "teams_list_tabs"));
   assert.ok(tools.some(tool => tool.name === "sharepoint_read_list" && tool.inputSchema.properties.preset));
+  assert.ok(tools.some(tool => tool.name === "sharepoint_search" && tool.annotations.readOnlyHint));
   assert.ok(tools.some(tool => tool.name === "planner_get_sync_plan"));
+  assert.ok(tools.some(tool => tool.name === "outlook_list_messages" && tool.annotations.readOnlyHint));
+  assert.ok(tools.some(tool => tool.name === "outlook_search_mail"));
   const reply = await client.callTool({ name: "planner_list_tabs", arguments: {} });
   assert.deepEqual(reply.structuredContent, { tabs: [] });
-  console.log("PASS: release companions, isolated native host installation, filtered MCP discovery and tool round trip");
+  const filteredClient = new Client({ name: "filtered-release-test", version: "1" });
+  try {
+    await filteredClient.connect(new StdioClientTransport(filtered.mcpServers.m365_tools));
+    const filteredTools = await filteredClient.listTools();
+    assert.deepEqual(filteredTools.tools.map(tool => tool.name).sort(), tools.filter(tool => /^(planner|sharepoint)_/.test(tool.name)).map(tool => tool.name).sort());
+  } finally {
+    await filteredClient.close();
+  }
+  console.log("PASS: packaged installer, all-module and filtered discovery, and native-host round trip");
 } finally {
   await client.close();
   if (host && host.exitCode === null && !host.signalCode) {

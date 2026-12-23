@@ -2,6 +2,8 @@
   "version": 1,
   "name": "OTE Articles",
   "fields": ["ID", "Title", "Internal_x0020_Status", "Payment_x0020_Status", "Created"],
+  "fieldDefaults": "ote",
+  "fileFields": ["Title", "Caption", "_Author", "Keywords", "ImageWidth", "ImageHeight", "Created", "Modified"],
   "format": "json",
   "view": {
     "title": "OTE Articles",

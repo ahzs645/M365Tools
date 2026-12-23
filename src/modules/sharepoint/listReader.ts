@@ -1,11 +1,14 @@
-import { catalogSchema, rowsSchema, folderFilesSchema, csv, siteOfPage, siteRoot, savedPresets, projectRow, type Row, type Entry, type Page } from "./extraction.ts";
+import { catalogSchema, rowsSchema, folderFilesSchema, csv, siteOfPage, siteRoot, resolveFieldDefaults, savedPresets, projectRow, type Row, type Entry, type Page } from "./extraction.ts";
 import { RESULT_BUDGET_BYTES, jsonBytes } from "../teams/mcp/shared.ts";
 
 function continuation(raw: string, base: URL) {
   const next = new URL(raw, base);
-  if (next.origin !== base.origin || next.pathname !== base.pathname || next.username || next.password || next.hash || next.href.length > 8192) {
+  // Classic REST percent-encodes the apostrophes in lists(guid'…') on subsequent pages.
+  const sameCollection = next.pathname.replaceAll("%27", "'") === base.pathname.replaceAll("%27", "'");
+  if (next.origin !== base.origin || !sameCollection || next.username || next.password || next.hash || next.href.length > 8192) {
     throw new Error("SharePoint returned a continuation outside the selected collection.");
   }
+  next.pathname = base.pathname;
   return next.href;
 }
 
@@ -15,7 +18,7 @@ async function fetchCollection(expectedOrigin: string, href: string) {
     if (location.origin !== expectedOrigin) throw new Error("The selected SharePoint tab changed.");
     const response = await fetch(href, { credentials: "same-origin", mode: "same-origin", redirect: "error",
       headers: { Accept: href.includes("/_api/web/") ? "application/json;odata=nometadata" : "application/json" }, signal: AbortSignal.timeout(20000) });
-    if (!response.ok) throw new Error("SharePoint returned HTTP " + response.status + ". Check the site, list and sign-in.");
+    if (!response.ok) return { status: response.status, error: "SharePoint returned HTTP " + response.status + ". Check the site, list and sign-in." };
     const data = await response.json();
     if (!Array.isArray(data.value)) throw new Error("SharePoint did not return a collection.");
     return { values: data.value as Row[], next: (data["@odata.nextLink"] ?? data["odata.nextLink"]) as string | undefined };
@@ -29,13 +32,21 @@ async function read(tabId: number, path: string, params: Record<string,string>, 
   return readCollectionPage(tabId, base, params, cursor);
 }
 
+class SharePointReadError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function readCollectionPage(tabId: number, base: URL, params: Record<string,string>, cursor?: string): Promise<Page<Row>> {
   base.search = new URLSearchParams(params).toString();
   const href = cursor ? continuation(cursor, base) : base.href;
   const [frame] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: "ISOLATED",
     func: fetchCollection, args: [base.origin, href] });
   const result = frame?.result;
-  if (!result?.values) throw new Error(result?.error || "The selected SharePoint page did not respond.");
+  if (!result?.values) throw new SharePointReadError(result?.error || "The selected SharePoint page did not respond.", result?.status);
   const nextCursor = result.next ? continuation(result.next, new URL(href)) : null;
   if (nextCursor === href) throw new Error("SharePoint repeated a continuation.");
   return { values: result.values, nextCursor };
@@ -75,7 +86,17 @@ export async function catalog(input: unknown): Promise<Page<Entry>> {
 async function resolvePreset(v: ReturnType<typeof rowsSchema.parse>) {
   const p = v.preset ?? (await savedPresets()).find(p => p.name === v.presetName);
   if (!p) throw new Error("That preset is unavailable in this browser profile.");
-  return p;
+  if (!p.fieldDefaults) return p;
+  const columns = new Set<string>(), seen = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page = await catalog({ tabId: v.tabId, siteUrl: v.siteUrl, listId: v.listId, collection: "columns", cursor: cursor ?? undefined });
+    for (const column of page.values) columns.add(column.id);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error("SharePoint repeated a column page.");
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return resolveFieldDefaults(p, columns);
 }
 
 export async function readRows(input: unknown) {
@@ -132,14 +153,30 @@ export async function matchingFolders(input: unknown): Promise<Page<ArticleFolde
   if (preset.equals) fields.add(preset.equals.field);
   if (preset.createdFrom || preset.createdThrough) fields.add("Created");
   fields.delete("ID");
-  const page = await libraryPage(v.tabId, v.siteUrl, v.listId, "/items", {
-    "$select": [...fields].join(","), "$filter": "FSObjType eq 1", "$orderby": "Id asc", "$top": String(v.pageSize ?? preset.pageSize ?? 50)
-  }, v.cursor);
+  const restName = (f: string) => f.startsWith("_") ? "OData_" + f : f;
+  const params = { "$select": [...fields].map(restName).join(","), "$filter": "FSObjType eq 1",
+    "$orderby": "Id asc", "$top": String(v.pageSize ?? preset.pageSize ?? 50) };
+  const readFolders = (query: Record<string, string>) => libraryPage(v.tabId, v.siteUrl, v.listId, "/items", query, v.cursor);
+  let page: Page<Row>;
+  try {
+    page = await readFolders(params);
+  } catch (error) {
+    if (v.cursor || !(error instanceof SharePointReadError) || (error.status !== 400 && error.status !== 414)) throw error;
+    // Some visible columns (e.g. people and calculated fields) cannot be selected as scalar REST properties.
+    page = await readFolders({ ...params, "$select": "*,FileLeafRef,FileDirRef,FieldValuesAsText", "$expand": "FieldValuesAsText" });
+  }
   const values: ArticleFolder[] = [];
   for (const item of page.values) {
     const id = String(item.Id ?? item.ID);
     if (!/^[1-9][0-9]{0,9}$/.test(id)) throw new Error("SharePoint returned a folder without a list item ID.");
-    const metadata = projectRow(id, { ...item, ID: id }, preset);
+    const text = item.FieldValuesAsText as Row | undefined;
+    const data: Row = { ID: id };
+    for (const field of fields) {
+      const key = restName(field), value = item[key];
+      data[field] = value && typeof value === "object" && "__deferred" in value
+        ? text?.[key] : value ?? text?.[key];
+    }
+    const metadata = projectRow(id, data, preset);
     if (metadata) {
       const name = String(item.FileLeafRef || item.Title || id);
       values.push({ id, name, metadata, path: typeof item.FileDirRef === "string" ? item.FileDirRef + "/" + name : undefined });

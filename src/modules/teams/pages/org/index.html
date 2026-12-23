@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Org explorer · M365 Tools</title>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <img src="/assets/icon48.png" width="40" height="40" alt="">
+      <div>
+        <h1>Org explorer</h1>
+        <p>Explore job titles, departments, and the companies recorded in your directory.</p>
+      </div>
+    </header>
+
+    <section class="source panel people-lookup" aria-labelledby="people-lookup-title">
+      <h2 id="people-lookup-title">Find a person in Teams</h2>
+      <form class="filters people-search" id="people-search-form">
+        <label>Name or work email<input type="search" id="people-query" required maxlength="500" placeholder="Search the signed-in Teams directory"></label>
+        <label id="people-tab-field" hidden>Teams tab<select id="people-teams-tab"></select></label>
+        <button type="submit" class="primary" id="people-search">Search Teams</button>
+        <label class="check-option"><input type="checkbox" id="people-scope" checked> Organization only</label>
+      </form>
+      <p class="meta" id="people-search-status" role="status"></p>
+      <ul id="people-matches" class="person-list" hidden></ul>
+    </section>
+
+    <section class="source panel" aria-labelledby="source-title">
+      <div class="source-heading">
+        <h2 id="source-title">Directory source</h2>
+        <div class="actions">
+          <a class="button" id="entra" target="_blank" rel="noopener noreferrer">Users in Entra</a>
+          <a class="button" id="azure" target="_blank" rel="noopener noreferrer">Users in Azure</a>
+          <button class="primary" type="button" id="pick">Import user CSV</button>
+          <input type="file" id="csv" accept=".csv,text/csv" aria-label="Directory CSV" hidden>
+        </div>
+      </div>
+      <p id="source-help">Sync Microsoft Graph or import a filtered <strong>Download users</strong> CSV from Entra. Include <strong>Company name</strong> in a customized export to compare authorities.</p>
+      <div class="graph-connection" id="graph-connection">
+        <details id="graph-setup">
+          <summary>Connect Microsoft Graph</summary>
+          <p class="meta">Use a tenant-approved Entra public client with delegated <code>User.Read.All</code>. Microsoft credentials and consent are handled on Microsoft's sign-in page.</p>
+          <form id="connect-form" class="filters">
+            <label>Directory (tenant) ID<input id="tenant" required spellcheck="false" autocomplete="off"></label>
+            <label>Application (client) ID<input id="client" required spellcheck="false" autocomplete="off"></label>
+            <button class="primary" id="connect" type="submit">Get sign-in code</button>
+          </form>
+          <div id="sign-in" class="actions" hidden>
+            <span>Sign-in code <strong id="device-code"></strong></span>
+            <a class="button" id="device-link" target="_blank" rel="noopener noreferrer">Open Microsoft sign-in</a>
+            <button type="button" id="cancel-sign-in">Cancel sign-in</button>
+          </div>
+        </details>
+        <div id="graph-actions" class="actions" hidden>
+          <button type="button" id="sync" class="primary">Sync full directory</button>
+          <button type="button" id="disconnect">Disconnect Graph</button>
+        </div>
+        <p class="meta" id="graph-status" role="status"></p>
+      </div>
+      <div class="source-file" id="source-file" hidden>
+        <span id="filename"></span>
+        <button type="button" id="clear">Clear directory</button>
+      </div>
+      <p class="meta" id="storage-note">The latest completed directory is saved in this Chrome profile and available to enabled Teams MCP tools.</p>
+      <p id="import-status" role="status" hidden></p>
+    </section>
+
+    <div id="directory" hidden>
+      <dl class="stats" aria-label="Saved directory totals">
+        <div><dt>Accounts</dt><dd id="total-accounts"></dd></div>
+        <div><dt>Job titles</dt><dd id="total-titles"></dd></div>
+        <div><dt>Departments</dt><dd id="total-departments"></dd></div>
+        <div><dt>Companies</dt><dd id="total-companies"></dd></div>
+        <div><dt>No job title</dt><dd id="total-missing"></dd></div>
+      </dl>
+
+      <section class="panel results" aria-label="Browse directory">
+        <div class="toolbar">
+          <div class="views" role="group" aria-label="Directory view">
+            <button type="button" id="view-positions" aria-pressed="true">Positions</button>
+            <button type="button" id="view-departments" aria-pressed="false">Departments</button>
+            <button type="button" id="view-people" aria-pressed="false">People</button>
+            <button type="button" id="view-authorities" aria-pressed="false">Compare authorities</button>
+          </div>
+          <details class="download-menu" id="downloads">
+            <summary>Download full CSV</summary>
+            <div class="actions">
+              <button type="button" data-kind="accounts">All accounts</button>
+              <button type="button" data-kind="positions">Position counts</button>
+              <button type="button" data-kind="authority-positions">Positions by company</button>
+            </div>
+          </details>
+        </div>
+        <div id="browse-directory">
+        <div class="filters directory-filters">
+          <label>Search directory
+            <input id="query" type="search" placeholder="Job title, name, email, or company">
+          </label>
+          <label>Search in
+            <select id="search-field">
+              <option value="all">All fields</option>
+              <option value="title">Job title</option>
+              <option value="department">Department</option>
+              <option value="company">Company name</option>
+              <option value="person">Name or email</option>
+            </select>
+          </label>
+          <label id="department-field" class="department-field">Department
+            <select id="department"></select>
+          </label>
+          <label id="company-field" class="department-field">Company
+            <select id="company"></select>
+          </label>
+          <button type="button" id="reset">Clear filters</button>
+        </div>
+        <div class="scope-controls actions">
+          <label class="check-option" id="member-field" hidden><input id="enabled-members" type="checkbox"> Enabled members only</label>
+          <button type="button" class="title-filter" id="remove-title" hidden></button>
+        </div>
+        <p class="meta" id="result-status" role="status"></p>
+        <div class="table-wrap" id="table-wrap" hidden>
+          <table id="results-table" aria-label="Positions">
+            <thead><tr id="columns"></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty-results" hidden></p>
+        <div class="pagination" id="pagination" aria-label="Result pages" hidden>
+          <button type="button" id="previous">Previous</button>
+          <span id="page-number"></span>
+          <button type="button" id="next">Next</button>
+        </div>
+        </div>
+
+        <div id="authority-comparison" hidden>
+          <p class="comparison-method">Compares matching job titles across recorded Company name values. Counts are directory accounts.</p>
+          <p class="meta" id="no-companies" hidden>Add Company name to your source or sync Microsoft Graph to compare authorities.</p>
+          <div id="comparison-data" hidden>
+            <div class="comparison-controls">
+              <label class="comparison-search">Search job titles<input type="search" id="comparison-query" placeholder="e.g. Registered Nurse"></label>
+              <details id="authority-picker">
+                <summary id="selected-companies">Choose companies</summary>
+                <fieldset id="company-choices"><legend class="visually-hidden">Select companies to compare</legend></fieldset>
+              </details>
+              <label class="check-option"><input type="checkbox" id="only-shared" checked> Shared titles only</label>
+              <label class="check-option" id="compare-member-field" hidden><input type="checkbox" id="compare-members"> Enabled members only</label>
+            </div>
+            <div class="authority-chart" id="authority-chart" hidden>
+              <h2>Matching accounts by company</h2>
+              <ul id="authority-bars" aria-label="Matching accounts by company"></ul>
+            </div>
+            <p id="comparison-status" role="status" class="meta"></p>
+            <div class="table-wrap" id="matrix-wrap" hidden>
+              <table id="matrix" aria-label="Job title counts by company">
+                <thead><tr id="matrix-columns"></tr></thead>
+                <tbody id="matrix-rows"></tbody>
+              </table>
+            </div>
+            <div class="pagination" id="comparison-pagination" hidden>
+              <button type="button" id="comparison-previous">Previous titles</button>
+              <span id="comparison-page"></span>
+              <button type="button" id="comparison-next">Next titles</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="person-details" aria-labelledby="person-name">
+    <div class="person-header">
+      <div><p class="meta" id="person-source"></p><h2 id="person-name"></h2><p id="person-title"></p></div>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <dl class="person-fields" id="person-fields"></dl>
+    <p class="actions"><a class="button" id="person-teams" target="_blank" rel="noopener noreferrer" hidden>Open chat in Teams</a></p>
+    <p class="meta" id="person-reporting-status" role="status" hidden></p>
+    <div class="person-relationships" id="person-relationships" hidden>
+      <section aria-labelledby="manager-label"><h3 id="manager-label">Manager chain</h3><ol id="person-managers" class="person-list"></ol></section>
+      <section aria-labelledby="reports-label"><h3 id="reports-label">Direct reports</h3><ul id="person-reports" class="person-list"></ul><p class="meta" id="more-reports" hidden>Showing the first 50 results returned by Microsoft Graph.</p></section>
+    </div>
+  </dialog>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

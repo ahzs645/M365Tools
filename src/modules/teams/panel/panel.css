@@ -113,3 +113,52 @@
 .teams-recent__item small {
   color: var(--mt-color-neutral-foreground-3);
 }
+
+.teams-live-form,
+.teams-live-results,
+.teams-live-list {
+  display: grid;
+  gap: var(--mt-space-12);
+}
+
+.teams-live-query {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--mt-space-8);
+  align-items: end;
+}
+
+.teams-live-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.teams-live-list .utility-card {
+  gap: var(--mt-space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.teams-live-list .button {
+  justify-self: start;
+}
+
+.teams-live-list p {
+  margin: 0;
+}
+
+.teams-live-list ul {
+  display: grid;
+  gap: var(--mt-space-8);
+  padding-inline-start: 1.15rem;
+}
+
+.teams-live-meta {
+  color: var(--mt-color-neutral-foreground-2);
+  font-size: var(--mt-font-size-200);
+}
+
+.teams-live-results > .button {
+  justify-self: start;
+}

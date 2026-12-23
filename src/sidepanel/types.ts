@@ -5,8 +5,7 @@ import type { TabReply } from "../shared/chrome.ts";
 import type { ToastTone } from "./ui/toasts.ts";
 
 /**
- * A launcher tile. Opening it shows `#panel-<id>` from the module's
- * `panel/panels.html` in the detail view.
+ * A launcher tile. Opening it shows `#panel-<id>` or a standalone module page.
  */
 export interface PanelTool {
   /** Unique across modules; prefix with the module id, e.g. `teams-chat-export`. */
@@ -17,6 +16,7 @@ export interface PanelTool {
   icon: string;
   searchTerms?: string;
   badge?: string;
+  page?: string;
   /** Called each time the tool is shown. */
   onOpen?(): void;
   /** Called when the user leaves the tool. */

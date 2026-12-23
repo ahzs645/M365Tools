@@ -1,3 +1,4 @@
+import { outlookMailUrl } from "../modules/outlook/site.ts";
 import { siteOfPage } from "../modules/sharepoint/extraction.ts";
 import type { PanelContext } from "./types.ts";
 import { formatError } from "../core/errors.ts";
@@ -5,6 +6,7 @@ import { isPlannerUrl, plannerMessage, PREMIUM_PLAN_URL, type PlannerPageSummary
 import { classifyUrl, teamsMessage, sharepointMessage, type ChatStateReply, type TranscriptStatusReply, type RecordingInfoReply } from "../modules/teams/protocol.ts";
 import { ackFailed, element, unreachableMessage } from "../modules/teams/panel/tabSupport.ts";
 import { extractChatFromLauncher } from "../modules/teams/panel/index.ts";
+import { directoryPortal } from "../modules/teams/pages/org/portal.ts";
 import { saveTranscript } from "../modules/sharepoint/panel/index.ts";
 import { openJiraExport } from "../modules/planner/panel/index.ts";
 
@@ -17,13 +19,20 @@ async function describePage(ctx: PanelContext, tab: chrome.tabs.Tab | undefined)
   const modules = ctx.settings().modules;
   const tabId = tab?.id;
   const site = classifyUrl(tab?.url).site;
+  const portal = directoryPortal(tab?.url);
   const actions: PageAction[] = [];
   let name = "";
   let identity = tab?.url ?? "";
   const add = (label: string, run: PageAction["run"]) => actions.push({ label, run });
   const tool = (label: string, id: string) => add(label, () => ctx.openTool(id));
 
-  if (tabId !== undefined && tab && modules.planner && isPlannerUrl(tab.url)) {
+  if (modules.teams && portal) {
+    name = portal;
+    add("Org explorer", () => ctx.openPage("teams", "org"));
+  } else if (tabId !== undefined && modules.outlook && outlookMailUrl(tab?.url)) {
+    name = "Outlook Mail";
+    tool("Outlook Mail tools", "outlook-mail");
+  } else if (tabId !== undefined && tab && modules.planner && isPlannerUrl(tab.url)) {
     const reply = await ctx.sendToTab<PlannerPageSummary>(tabId, plannerMessage("getPageSummary"), { frameId: 0 });
     const page = reply.ok ? reply.response : undefined;
     identity += page?.id ?? "";

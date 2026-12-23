@@ -13,7 +13,7 @@
     "package": "node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
-    "test:browser": "node test/browser/transcript.mjs && node test/browser/launcher.mjs && node test/browser/meetings.mjs && node test/browser/preset-builder.mjs",
+    "test:browser": "node test/browser/transcript.mjs && node test/browser/launcher.mjs && node test/browser/meetings.mjs && node test/browser/preset-builder.mjs && node test/browser/org.mjs",
     "test:package": "node test/browser/packaged-mcp.mjs",
     "mcp": "node src/mcp/server.ts",
     "mcp:install": "node scripts/install-mcp-host.mjs",

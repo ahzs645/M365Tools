@@ -1,3 +1,4 @@
+import { outlookPanel } from "../modules/outlook/panel/index.ts";
 /**
  * Side panel shell: launcher grouped by module, the detail view that hosts
  * each module's tool panels, and Settings (surface, theme, modules, MCP).
@@ -32,7 +33,8 @@ import type { PanelContext, PanelModule, PanelTool } from "./types.ts";
 const PANELS: Record<ModuleId, PanelModule> = {
   teams: teamsPanel,
   sharepoint: sharepointPanel,
-  planner: plannerPanel
+  planner: plannerPanel,
+  outlook: outlookPanel
 };
 
 type Theme = "system" | "light" | "dark";
@@ -58,6 +60,7 @@ const el = {
   settingsModules: $("#settings-modules"),
   settingsMcp: $("#settings-mcp"),
   mcpStatus: $("#mcp-status"),
+  mcpEnableAll: $("#mcp-enable-all") as HTMLButtonElement,
   mcpStart: $("#mcp-start") as HTMLButtonElement,
   mcpStop: $("#mcp-stop") as HTMLButtonElement,
   mcpInstall: $("#mcp-install-command"),
@@ -234,6 +237,12 @@ function openTool(id: string): void {
     showToast("warning", "Module is off", `${MODULES[entry.module].label} is turned off in Settings → Modules.`);
     return;
   }
+  if (entry.tool.page) {
+    void context.openPage(entry.module, entry.tool.page).catch((error) => {
+      showToast("error", entry.tool.title, formatError(error));
+    });
+    return;
+  }
   leaveTool();
   currentTool = id;
   el.title.textContent = entry.tool.title;
@@ -360,6 +369,7 @@ function renderSettings(): void {
       return fields;
     })
   );
+  el.mcpEnableAll.disabled = MODULE_IDS.every(id => !settings.modules[id] || settings.mcp[id].enabled);
 }
 
 function applySettings(next: M365Settings): void {
@@ -421,6 +431,9 @@ async function refreshConnections() {
 }
 connectedDetails.addEventListener("toggle", () => void refreshConnections());
 window.setInterval(() => void refreshConnections(), 2000);
+window.setInterval(() => {
+  if (!document.getElementById("panel-settings")?.hidden) void refreshMcpState();
+}, 4000);
 
 async function refreshMcpState(): Promise<void> {
   try {
@@ -429,6 +442,15 @@ async function refreshMcpState(): Promise<void> {
     el.mcpStatus.textContent = formatError(error);
   }
 }
+
+el.mcpEnableAll.addEventListener("click", () => {
+  el.mcpEnableAll.disabled = true;
+  void updateSettings((draft) => {
+    for (const id of MODULE_IDS) {
+      if (draft.modules[id]) draft.mcp[id].enabled = true;
+    }
+  }, "MCP access is on for all enabled modules.");
+});
 
 el.mcpStart.addEventListener("click", () => {
   el.mcpStart.disabled = true;

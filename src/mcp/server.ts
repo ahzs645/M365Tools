@@ -1,7 +1,7 @@
 /**
  * MCP server (stdio) for M365 Tools.
  *
- *   node src/mcp/server.ts [--modules teams,sharepoint,planner]
+ *   node src/mcp/server.ts [--modules teams,sharepoint,planner,outlook]
  *
  * `--modules` (or M365_TOOLS_MODULES) limits which modules' tools the MCP
  * client sees. The browser enforces the same choice again: a call only runs
@@ -14,6 +14,7 @@ import { MCP_CALL_TIMEOUT_MS } from "../core/mcp.ts";
 import { MODULE_IDS, MODULES, isModuleId, type ModuleId } from "../core/modules.ts";
 import { frame, receiveFrames, socketPath } from "./protocol.ts";
 import { allTools } from "./tools.ts";
+import { nativeRegistration } from "./diagnostics.ts";
 
 interface BrowserReply {
   ok?: boolean;
@@ -78,6 +79,9 @@ const server = new McpServer(
     instructions: [
       `Tools for ${modules.map((id) => MODULES[id].label).join(", ")} run through the signed-in Chrome tabs of the M365 Tools extension.`,
       "Use an open-page tool to reuse or open a background tab. Handle choose_tab and sign_in_required before issuing reads. Pass the returned tabId to page tools.",
+      ...(modules.includes("outlook") ? [
+        "For Outlook, use outlook_list_tabs or outlook_open_page, then read mail in the selected tab. Outlook can request user sign-in or site access in Chrome."
+      ] : []),
       ...(modules.includes("planner") ? [
         "Use planner_read_tasks for named To Do lists and Basic plans. Planner sync tools use the destination connected in the Jira sync workspace. Check planner_get_sync_plan before previewing changes.",
         "For Planner writes, review the preview and pass the exact Jira issue IDs before applying changes."
@@ -102,7 +106,24 @@ for (const [name, definition] of Object.entries(allTools(modules))) {
     },
     (async (input: unknown) => {
       try {
-        const response = await callBrowser(name, input);
+        let response: BrowserReply;
+        if (name === "teams_connection_status") {
+          const nativeHostRegistered = await nativeRegistration();
+          try {
+            const remote = await callBrowser(name, input);
+            response = { ok: true, data: {
+              nativeHostRegistered, browserConnected: true,
+              ...(remote.ok ? remote.data as object : { browserMessage: remote.error })
+            } };
+          } catch (error) {
+            response = { ok: true, data: {
+              nativeHostRegistered, browserConnected: false,
+              browserMessage: error instanceof Error ? error.message : String(error)
+            } };
+          }
+        } else {
+          response = await callBrowser(name, input);
+        }
         if (!response.ok) {
           const error = response.error || "The bridge returned an invalid response.";
           return {

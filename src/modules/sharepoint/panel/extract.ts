@@ -4,7 +4,7 @@ import { buildPreset, matchImportedColumns } from "./presetBuilder.ts";
 import type { ArticleFolder } from "../listReader.ts";
 import { eachPage, articleRecord, folderDownloads, type Target, type Mode } from "./folderDownloads.ts";
 import type { PanelContext, PanelTool } from "../../../sidepanel/types.ts";
-import { csv, presetSchema, savedPresets, siteOfPage, type Entry, type Page, type Preset, type Row } from "../extraction.ts";
+import { csv, presetSchema, resolveFieldDefaults, savedPresets, siteOfPage, type Entry, type Page, type Preset, type Row } from "../extraction.ts";
 
 export const listTool: PanelTool = {
   id: "sharepoint-lists", title: "Lists & libraries", subtitle: "Choose columns, filter items and export a SharePoint list.",
@@ -105,8 +105,15 @@ export function mountLists(context: PanelContext) {
   }
   async function savedOptions() {
     presets = await savedPresets();
-    if (canUseBuiltin() && !presets.some(p => p.name === builtin.name)) presets.unshift(builtin);
     setOptions(saved, [prompt("Custom selection"), ...presets.map(p => ({ id: p.name, name: p.name }))]);
+    if (canUseBuiltin()) {
+      const hasSavedCopy = presets.some(p => p.name === builtin.name);
+      const label = hasSavedCopy ? builtin.name + " (original defaults)" : builtin.name;
+      const option = new Option(label, builtin.name);
+      option.dataset.builtin = "true";
+      // A saved copy remains the first match by name when reopening the library.
+      saved.add(option);
+    }
   }
   const canUseBuiltin = () => libraries.has(list.value) && builtin.fields.every(f => columns.has(f));
   const fileChecks = () => Array.from(get("file-fields").querySelectorAll("input"));
@@ -125,7 +132,7 @@ export function mountLists(context: PanelContext) {
     columns = new Set(choices.map(c => c.id));
     articleDefaults = new Set(["ID", "Title"]);
     fileDefaults = new Set();
-    for (const id of ["all-article-fields","all-file-fields"]) get<HTMLButtonElement>(id).disabled = choices.length > 100;
+    get<HTMLButtonElement>("all-file-fields").disabled = choices.length > 100;
     fields.replaceChildren(...choices.map(c => {
       const label = document.createElement("label"), box = document.createElement("input");
       box.type = "checkbox"; box.value = c.id; box.checked = c.id === "ID" || c.id === "Title";
@@ -141,8 +148,7 @@ export function mountLists(context: PanelContext) {
     get("value-label").hidden = true; select("format").value = "json"; input("page-size").value = "50";
     await savedOptions(); options.hidden = false; status.textContent = "";
     if (canUseBuiltin()) {
-      const p = presets.find(p => p.name === builtin.name) || builtin;
-      saved.value = p.name; await apply(p);
+      saved.value = builtin.name; await apply(selectedPreset()!);
     }
   }
   async function apply(p: Preset) {
@@ -157,8 +163,7 @@ export function mountLists(context: PanelContext) {
     get("keep").hidden = true;
     view = configured; dashboard.display(view);
     articleDefaults = new Set(["ID", ...p.fields]);
-    const common = ["Title", "Caption", "_Author", "Keywords", "ImageWidth", "ImageHeight", "Created", "Modified"];
-    fileDefaults = new Set(p.fileFields ?? (p === builtin ? common.filter(f => columns.has(f)) : []));
+    fileDefaults = new Set(p.fileFields);
     fileChecks().forEach(c => { c.checked = fileDefaults.has(c.value); });
     checks().forEach(c => { c.checked = c.value === "ID" || p.fields.includes(c.value); });
     input("name").value = p.name; match.value = p.equals?.field || ""; input("value").value = p.equals?.value || "";
@@ -204,8 +209,11 @@ export function mountLists(context: PanelContext) {
     list.replaceChildren(); options.hidden = true; status.textContent = results.length ? "" : "No matching sites.";
   });
   match.onchange = () => { get("value-label").hidden = !match.value; };
+  function selectedPreset() {
+    return saved.selectedOptions[0]?.dataset.builtin ? resolveFieldDefaults(builtin, columns) : presets.find(p => p.name === saved.value);
+  }
   saved.onchange = () => void run(async () => {
-    const preset = presets.find(p => p.name === saved.value);
+    const preset = selectedPreset();
     if (preset) await apply(preset);
     else resetView();
     status.textContent = "";
@@ -215,7 +223,7 @@ export function mountLists(context: PanelContext) {
     const file = input("import").files?.[0];
     input("import").value = "";
     if (!file || file.size > 65536) throw new Error("Choose a preset JSON file under 64 KiB.");
-    const preset = presetSchema.parse(JSON.parse(await file.text()));
+    const preset = resolveFieldDefaults(presetSchema.parse(JSON.parse(await file.text())), columns);
     if (at !== generation) return;
     if ((preset.view && preset.view.scope !== "items" || preset.downloadMode && preset.downloadMode !== "metadata") && !libraries.has(list.value)) {
       throw new Error("Choose a document library for this folder preset.");

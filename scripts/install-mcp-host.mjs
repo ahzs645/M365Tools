@@ -2,7 +2,7 @@
 // extension ID and prints the MCP server configuration to paste into an MCP
 // client.
 //
-//   npm run mcp:install -- <extension-id> [chrome|chrome-for-testing|chromium] [--modules teams,sharepoint,planner]
+//   npm run mcp:install -- <extension-id> [chrome|chrome-for-testing|chromium] [--modules teams,sharepoint,planner,outlook]
 import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HOST_NAME = "com.m365tools.bridge"; // keep in step with src/core/mcp.ts
-const MODULE_IDS = ["teams", "sharepoint", "planner"]; // keep in step with src/core/modules.ts
+const MODULE_IDS = ["teams", "sharepoint", "planner", "outlook"]; // keep in step with src/core/modules.ts
 
 const args = process.argv.slice(2);
 const modulesFlag = args.indexOf("--modules");

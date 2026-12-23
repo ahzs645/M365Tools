@@ -109,11 +109,14 @@ export function createMcpBridge(
 
     try {
       await ready;
+      if (port !== current) throw new Error(lastError || "The native host disconnected during startup.");
       mode = "on";
       return state();
     } catch (error) {
-      if (port === current) stop();
-      lastError = formatError(error);
+      if (port === current) {
+        stop();
+        lastError = formatError(error);
+      }
       throw error;
     }
   }

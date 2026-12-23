@@ -9,7 +9,7 @@
  * server (Node) and the extension can both import it.
  */
 
-export const MODULE_IDS = ["teams", "sharepoint", "planner"] as const;
+export const MODULE_IDS = ["teams", "sharepoint", "planner", "outlook"] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 export interface ModuleInfo {
@@ -49,6 +49,14 @@ export const MODULES: Record<ModuleId, ModuleInfo> = {
     defaultEnabled: true,
     mcpPrefix: "planner_",
     mcpHasWrites: true
+  },
+  outlook: {
+    id: "outlook",
+    label: "Outlook",
+    description: "Find and read mail in the signed-in Outlook web app.",
+    defaultEnabled: true,
+    mcpPrefix: "outlook_",
+    mcpHasWrites: false
   }
 };
 

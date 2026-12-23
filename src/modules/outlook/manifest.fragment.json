@@ -1,0 +1,7 @@
+{
+  "optional_host_permissions": [
+    "https://outlook.cloud.microsoft/*",
+    "https://outlook.office.com/*",
+    "https://outlook.office365.com/*"
+  ]
+}

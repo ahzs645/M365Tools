@@ -2,12 +2,12 @@
 
 One Chrome extension for Microsoft 365 on the web. It combines **Teams Chat Exporter** and
 **Planner Exporter** into a single side-panel toolkit with optional modules and an optional,
-local MCP bridge. It uses your normal Microsoft 365 sign-in; no Azure AD app registration or
-admin consent is needed.
+local MCP bridge. Most tools use your normal Microsoft 365 sign-in. Org explorer's optional
+live directory sync uses a separately approved Microsoft Graph connection.
 
 | Module | What it does |
 | --- | --- |
-| **Teams** | Extract a chat or channel, browse and export saved chats (JSON, CSV, TXT, HTML), find meetings with **My meetings** |
+| **Teams** | Extract and browse chats, find meetings, and compare directory positions across companies in **Org explorer** |
 | **SharePoint & Stream** | Browse sites, lists and libraries, export selected fields with reusable presets, copy meeting transcripts, download a series or recording |
 | **Planner** | Export Planner, Planner Premium and To Do; import tasks; sync Jira into Planner Premium; leadership view |
 
@@ -35,6 +35,21 @@ calendar, recap, SharePoint site, plan, or To Do list and shows its available ac
 searches across enabled modules. Open **Recently saved chats** to browse recent exports. See
 [docs/teams.md](docs/teams.md) and [docs/planner.md](docs/planner.md) for each module's workflows.
 
+### Org explorer
+
+Open **Org explorer** under **All tools → Teams**, or from **This page** on Azure or Entra.
+Search by job title, department, company, name, email, or office. Select a position to see who has it. **Compare authorities** charts account counts and shows a job-title-by-company heatmap. Choose the companies to compare, filter by job title, or select a cell to open the matching accounts. The comparison uses the directory's **Company name** field and groups titles after normalizing case and spacing. Counts describe directory accounts and cover only the source you loaded. Accounts with a missing company or title are omitted from the cross-company matrix.
+
+**Find a person in Teams** searches a signed-in Teams web tab by name or work email. Results show job title, department, company, and office when Teams supplies them. **Organization only** keeps results that Teams classifies as organization users. Select a person to see the profile or open their Teams chat. Selecting a name in the live Graph directory also shows their manager chain and the first page of direct reports. The Teams search works before a Graph connection is available.
+
+**Connect Microsoft Graph** for live data. Use an organization-approved Entra app registered for your directory with **Allow public client flows** enabled and Microsoft Graph delegated **User.Read.All** granted by a tenant administrator. Enter its Directory (tenant) ID and Application (client) ID, then complete the device sign-in on Microsoft's page. Tenant policy must allow device-code sign-in. The extension refreshes tokens during the Chrome session and reads every Graph page. Opening Org explorer or starting a new MCP search or comparison refreshes Graph snapshots over six hours old when the connection is available. **Sync full directory** starts a sync on demand. The last completed snapshot stays usable during a sync. [Microsoft Graph users](https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0) · [Microsoft device sign-in](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code)
+
+For a new registration, the tenant administrator can register a single-tenant app named **M365 Tools Org Explorer**, enable **Authentication → Advanced settings → Allow public client flows**, and grant admin consent to **API permissions → Microsoft Graph → Delegated permissions → User.Read.All**. Share the Directory (tenant) ID and Application (client) ID so the user can connect in Org explorer. [Register an Entra app](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) · [Grant admin consent](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent)
+
+**Import user CSV** also works with **Entra ID → Users → All users → Download users**. Apply an appropriate scope in Entra. For customized exports include **Job title**, **Display name**, **Company name** for authority comparison, and **Department** for department browsing. The imported or synced snapshot is stored locally in this Chrome profile until replaced or cleared. **Download full CSV** exports the entire snapshot as accounts, position totals, or company/title counts. Downloads include all saved results regardless of the visible page or filters.
+
+With **Teams tools** enabled under **Settings → MCP bridge**, use `teams_org_status` to check the connection, `teams_org_refresh` to sync in the background, `teams_org_search` to discover positions, departments, companies, and people, `teams_org_profile` for an individual directory profile and their Graph reporting lines, `teams_org_compare` to compare selected companies, or `teams_org_download` to export the full CSV. Use `teams_find_people` with `organizationOnly: true` for an immediate Teams lookup. Poll `teams_org_status` until a requested sync ends. For a paged search or comparison, pass the returned `nextOffset` and `snapshot.id` as `snapshotId` on the next call.
+
 ## MCP bridge (optional)
 
 The bridge lets a local MCP client (for example Claude Code) use the signed-in tabs through
@@ -46,16 +61,17 @@ macOS and Linux, Node 22.18 or newer.
 2. Copy the extension ID from `chrome://extensions` and run
    `node companion/mcp/install-mcp-host.mjs <extension id>`.
    From a source checkout, use `npm ci` and `npm run mcp:install -- <extension id>`.
-   Add `--modules teams,sharepoint` (any subset of `teams`, `sharepoint`, `planner`) to expose only some modules.
+   The installer includes Teams, SharePoint & Stream, Planner, and Outlook by default. Use `--modules teams,sharepoint` to limit the tool list to those modules.
 3. Paste the printed `mcpServers` entry into your MCP client's configuration.
-4. In **Settings → MCP bridge**, turn on MCP access for each module you want, then choose **Start bridge**.
+4. In **Settings → MCP bridge**, choose **Enable all available MCP tools** or turn on modules individually, then choose **Start bridge**.
    For Planner, **Allow reviewed writes** lets the client apply previewed changes; leave it off for read-only access.
 
 | Module | Tools | Writes |
 | --- | --- | --- |
-| Teams | `teams_*`: list tabs, current chat, export the open chat, saved chats, current Calendar meetings | No |
-| SharePoint & Stream | `sharepoint_*`: browse sites, lists and columns, pull items with presets, read transcripts and recording info | No |
+| Teams | `teams_*`: live message search, recent and unread chats, paged messages and threads, channel and people discovery, meetings and transcript search, chat export and bridge status | No |
+| SharePoint & Stream | `sharepoint_*`: search indexed content, browse sites, lists and columns, pull items with presets, read transcripts and recording info | No |
 | Planner | `planner_*`: list tabs, connected sync plan, Jira previews, apply reviewed changes, dates, labels, checklist and title audits | With **Allow reviewed writes** |
+| Outlook | `outlook_*`: open mail, search the Outlook web view, list visible messages and read the open message | No |
 
 The extension checks the module toggle, the MCP toggle and the write permission on every call,
 whatever the MCP client was configured with. A tab change updates the launcher. The MCP tool list
@@ -73,12 +89,37 @@ where you installed the extension. Each open tool returns a tab ID for follow-up
 | Read my Errands list | Call `planner_open_page` with `{"service":"todo"}`, then `planner_read_tasks` with the returned `tabId` and `"name":"Errands"`. Duplicate names return list IDs to choose from. |
 | Read a Basic plan | Call `planner_open_page` with `service: "planner"` and the plan URL. Pass the returned `tabId` and `resourceId` to `planner_read_tasks`. Follow `nextOffset` for additional tasks. |
 | Read my Teams Calendar | Call `teams_open_page` with `{"view":"calendar"}`, then `teams_list_calendar_meetings` with its `tabId`. |
+| Search a SharePoint site | Call `sharepoint_list_site_tabs` or `sharepoint_open_site` with the site address. Pass its `tabId` and `query` to `sharepoint_search`. |
 | Read a recording transcript | Call `sharepoint_open_recording` with its SharePoint or Stream URL, then `sharepoint_get_transcript` with the returned `tabId` and desired format. |
 
 New service tabs open in the background. If several tabs match, select a returned candidate.
 If Microsoft redirects to sign-in, complete it in the tab the extension brings forward and
 retry the open call. **Settings → MCP bridge → Connected pages** shows pages opened through
 these tools and lets you bring one forward. The list lasts for the current bridge session.
+
+### Outlook Mail
+
+Open **Outlook Mail** in the M365 Tools launcher and choose **Grant Outlook access** if Chrome asks for site access. Open the work or school Outlook web app in that Chrome profile, finish signing in, and turn on **Outlook tools** under **Settings → MCP bridge**.
+
+- Use `outlook_open_page` or `outlook_list_tabs` to pick the Outlook tab.
+- Use `outlook_search_mail` to search from that tab. If Outlook does not verify the result view, run the query in Outlook and call `outlook_list_messages`.
+- Use `outlook_list_messages` for the messages rendered in the current folder or results view. Open a message in Outlook and call `outlook_read_open_message` for the visible reading-pane text.
+
+These tools use the signed-in Outlook web interface. The results reflect what the browser renders. Message data is read from the selected tab without a separate Microsoft Graph app registration.
+
+### Search and browse Teams
+
+Open **Search & browse Teams** in the extension or use the Teams MCP tools with a signed-in Teams tab. Choose **Messages**, **Recent chats**, **Teams & channels**, **People**, **Meetings**, or **Transcripts**. Open a result to see its conversation or meeting occurrences. **Load more** continues searches and history when more results are available.
+
+- `teams_connection_status` checks the local native host registration, browser bridge connection and Teams services available in each tab. Reload or use Teams to refresh its sign-in. Use the Teams search box once if message or people search has no session.
+- `teams_search_messages`, `teams_list_chats`, and `teams_list_teams` return conversation IDs. Pass an ID to `teams_read_messages` and continue with `nextCursor`. A cursor belongs to the originating Teams tab and account.
+- `teams_list_meetings` finds meeting chats and `teams_get_meeting` lists calls, attendees and recordings. `teams_search_transcripts` gives timestamped matches from recent calls, with partial coverage reported when needed. Open a signed-in SharePoint tab on the transcript's host if the tool reports one is missing.
+
+The live tools use Teams' web endpoints and browser session. Teams can throttle or change those endpoints. The extension keeps captured session headers in browser session storage, scoped to the requesting tab. Search does not send those headers to Codex. The adapted read-only parsers carry the [mcp-teams MIT notice](src/modules/teams/static/mcp-teams-LICENSE.txt).
+
+### SharePoint content search
+
+`sharepoint_search` returns links and metadata for indexed files, pages, and list items that SharePoint returns for the signed-in account. By default, it searches the site associated with the tab, including when the tab is open to a library or folder. Pass `siteUrl` with a site address on the same host, or use `scope: "tenant"` to search across accessible sites on that host. Use `nextOffset` as `offset` to get the next page. Search can lag recent changes. Use the list and library tools below to browse current items directly.
 
 ### SharePoint lists and extraction presets
 
@@ -93,7 +134,7 @@ For MCP, use `sharepoint_list_site_tabs` to find an open tab or `sharepoint_open
 
 #### Article preset view
 
-Open **Lists & libraries** on the Articles library. When SharePoint returns its library URL and matching OTE columns, the panel opens **OTE Articles** directly. Otherwise select the library in **Browse**. The four cards count all article folders across the library. The status and inclusive UTC creation dates update the matching count for article exports. **Refresh** reads the library again.
+Open **Lists & libraries** on the Articles library. When SharePoint returns its library URL and matching OTE columns, the panel opens **OTE Articles** directly. Otherwise select the library in **Browse**. The built-in article selection uses every visible column except the system fields omitted by the original OTE extractor. File metadata defaults to Title, Caption, Author, Keywords, Picture Width, Picture Height, Created, and Modified when available. **Default** restores the corresponding selection. Saved and shared copies retain the fields you chose. The four cards count all article folders across the library. The status and inclusive UTC creation dates update the matching count for article exports. **Refresh** reads the library again.
 
 | Action in the preset | Output |
 | --- | --- |

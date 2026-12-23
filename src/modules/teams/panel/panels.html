@@ -70,3 +70,40 @@
     <p class="flow-hint" id="teams-meetings-hint"></p>
   </section>
 </div>
+
+<div id="panel-teams-live" class="tool-panel">
+  <form id="teams-live-form" class="teams-live-form">
+    <label class="field">
+      <span class="field__label">Teams tab</span>
+      <select class="input" id="teams-live-tab" required></select>
+    </label>
+    <label class="field">
+      <span class="field__label">Look in</span>
+      <select class="input" id="teams-live-source">
+        <option value="messages">Messages</option>
+        <option value="chats">Recent chats</option>
+        <option value="directory">Teams &amp; channels</option>
+        <option value="people">People</option>
+        <option value="meetings">Meetings</option>
+        <option value="transcripts">Transcripts</option>
+      </select>
+    </label>
+    <div class="teams-live-query">
+      <label class="field">
+        <span class="field__label">Search</span>
+        <input class="input" id="teams-live-query" type="search" maxlength="500" placeholder="Find a message" />
+      </label>
+      <button type="submit" class="button button--primary" id="teams-live-search">Search</button>
+    </div>
+    <label class="check-field" id="teams-live-unread-field" hidden>
+      <input type="checkbox" id="teams-live-unread" />
+      <span>Unread chats only</span>
+    </label>
+  </form>
+  <p class="flow-status" id="teams-live-status" role="status" aria-live="polite"></p>
+  <section class="teams-live-results" id="teams-live-results" aria-label="Teams results" aria-busy="false">
+    <button type="button" class="button button--subtle" id="teams-live-results-back" hidden>Back to results</button>
+    <ul class="teams-live-list" id="teams-live-list"></ul>
+    <button type="button" class="button button--subtle" id="teams-live-more" hidden>Load more</button>
+  </section>
+</div>

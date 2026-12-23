@@ -1,3 +1,5 @@
+import { checkOutlook } from "./outlook.mjs";
+import { checkLiveTeams } from "./teams-live.mjs";
 import { checkArticleView } from "./article-view.mjs";
 import { startFileFixture } from "./sharepoint-files.mjs";
 import { checkSharePointLists } from "./sharepoint-lists.mjs";
@@ -165,7 +167,16 @@ try {
   const disabled = await worker.evaluate(() => globalThis.fixtureMcpCall("teams_list_tabs"));
   assert.equal(disabled.ok, false);
   assert.match(disabled.error, /MCP access.*turned off/);
+  await checkOutlook(browser, worker, panel, target, id);
+  await panel.locator("#settings-button").click();
+  await panel.getByRole("button", { name: "Enable all available MCP tools" }).click();
+  await panel.waitForFunction(() => Array.from(document.querySelectorAll("#settings-mcp input")).filter(input => input.checked).length === 4);
+  assert.equal(await panel.getByRole("checkbox", { name: /Allow reviewed writes/ }).isChecked(), false);
+  assert.equal(await panel.getByRole("button", { name: "Enable all available MCP tools" }).isDisabled(), true);
+  await panel.locator("#detail-back").click();
+  await target.goto("https://to-do.office.com/tasks/id/fixture");
   await checkServicePages(browser, worker, panel, target, id);
+  await checkLiveTeams(browser, worker, panel, target, id);
   await checkSharePointLists(browser, worker, panel, target, id);
   await checkArticleView(browser, panel, target);
   await target.goto("about:blank");

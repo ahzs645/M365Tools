@@ -53,6 +53,38 @@ export async function checkSharePointLists(browser, worker, panel, target, tabId
   assert.equal((await call("sharepoint_list_presets", {})).data.presets[0].name, preset.name);
   const search = await call("sharepoint_browse_lists", { tabId, collection: "sites", search: "editorial" });
   assert.deepEqual(search.data.values, [{ id: site, name: "Editorial" }]);
+
+  const origin = new URL(site).origin;
+  const documentUrl = site + "/Shared%20Documents/Issue%201.pdf";
+  await browser.route(`${origin}/**/_api/search/query?*`, route => {
+    const url = new URL(route.request().url());
+    const tenant = url.pathname === "/_api/search/query";
+    assert.equal(route.request().method(), "GET");
+    assert.equal(url.searchParams.get("querytext"), `'"editor''s" AND "issue" AND Path:"${tenant ? origin + "/" : site}"'`);
+    assert.equal(url.searchParams.get("rowlimit"), "1");
+    const row = (title, path) => ({ Cells: [{ Key: "Title", Value: title }, { Key: "Path", Value: path }] });
+    const offset = Number(url.searchParams.get("startrow"));
+    if (offset === 3) return route.fulfill({ status: 403 });
+    const rows = offset === 0 ? [row("Other site", site + "-Archive/Index.aspx")] : [row("Issue 1", documentUrl)];
+    const relevant = { TotalRows: 2, Table: { Rows: rows } };
+    const result = { PrimaryQueryResult: { RelevantResults: relevant } };
+    return route.fulfill({ json: tenant ? { d: { query: result } } : result });
+  });
+  const keywords = { tabId, query: "editor's issue", pageSize: 1 };
+  const firstSearch = await call("sharepoint_search", keywords);
+  assert.equal(firstSearch.data?.scopeUrl, site, JSON.stringify(firstSearch));
+  assert.deepEqual(firstSearch.data.matches, []);
+  assert.equal(firstSearch.data.nextOffset, 1);
+  const nextSearch = await call("sharepoint_search", { ...keywords, offset: firstSearch.data.nextOffset });
+  assert.equal(nextSearch.data.matches[0].url, documentUrl);
+  assert.equal(nextSearch.data.nextOffset, null);
+  const tenantSearch = await call("sharepoint_search", { ...keywords, scope: "tenant" });
+  assert.equal(tenantSearch.data?.matches[0].title, "Other site", JSON.stringify(tenantSearch));
+  const forbidden = await call("sharepoint_search", { ...keywords, offset: 3 });
+  assert.match(forbidden.error, /HTTP 403/);
+  const otherHost = await call("sharepoint_search", { ...keywords, siteUrl: "https://example.sharepoint.com/sites/Editorial" });
+  assert.match(otherHost.error, /same host/);
+
   const args = { tabId, siteUrl: site, listId, presetName: preset.name };
   const first = await call("sharepoint_read_list", args);
   assert.ok(first.data.nextCursor);
@@ -61,5 +93,5 @@ export async function checkSharePointLists(browser, worker, panel, target, tabId
   assert.equal(second.data.nextCursor, null);
   const bad = await call("sharepoint_read_list", { ...args, cursor: "https://example.org/list" });
   assert.equal(bad.ok, false);
-  console.log("PASS: SharePoint site reuse, catalog, portable preset import/save/export, filtered multi-page CSV and matching MCP reads");
+  console.log("PASS: SharePoint site reuse, scoped indexed search, catalog, portable presets and matching list reads");
 }

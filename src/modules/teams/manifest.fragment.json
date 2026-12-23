@@ -1,10 +1,12 @@
 {
   "permissions": ["webRequest"],
+  "optional_host_permissions": ["https://login.microsoftonline.com/*", "https://graph.microsoft.com/*"],
   "host_permissions": [
     "*://teams.microsoft.com/*",
     "*://*.teams.microsoft.com/*",
     "*://teams.cloud.microsoft/*",
-    "https://outlook.office.com/hosted/calendar/*"
+    "https://outlook.office.com/hosted/calendar/*",
+    "https://substrate.office.com/*"
   ],
   "web_accessible_resources": [
     {

@@ -29,6 +29,7 @@ import {
   type TranscriptStatusReply
 } from "../../teams/protocol.ts";
 import { TOKEN_FRESH_MS, capturedTokens } from "../tokens.ts";
+import { searchContent } from "./search.ts";
 
 /** Teams (recaps, Stream-in-Teams), SharePoint and Stream pages. */
 const isRecordingUrl = (url: string | undefined) => classifyUrl(url).site !== "other";
@@ -176,6 +177,7 @@ export const sharepointMcpHandlers: Record<string, McpToolHandler> = {
     }) };
   },
   sharepoint_open_site: input => openServicePage("sharepoint-site", input),
+  sharepoint_search: searchContent,
   sharepoint_browse_lists: catalog,
   sharepoint_list_presets: async () => ({ presets: await savedPresets() }),
   sharepoint_preview_folders: matchingFolders,
