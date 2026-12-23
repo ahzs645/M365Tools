@@ -9,7 +9,7 @@
  * server (Node) and the extension can both import it.
  */
 
-export const MODULE_IDS = ["teams", "sharepoint", "planner", "outlook"] as const;
+export const MODULE_IDS = ["teams", "sharepoint", "planner", "outlook", "windows", "excel"] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 export interface ModuleInfo {
@@ -21,8 +21,8 @@ export interface ModuleInfo {
   defaultEnabled: boolean;
   /** Prefix every MCP tool of this module uses, e.g. `teams_`. */
   mcpPrefix: `${ModuleId}_`;
-  /** True when at least one MCP tool of this module can write. */
-  mcpHasWrites: boolean;
+  /** Session writes require a live grant and cannot be enabled by stored settings. */
+  mcpHasWrites: boolean | "session";
 }
 
 export const MODULES: Record<ModuleId, ModuleInfo> = {
@@ -41,6 +41,22 @@ export const MODULES: Record<ModuleId, ModuleInfo> = {
     defaultEnabled: true,
     mcpPrefix: "sharepoint_",
     mcpHasWrites: false
+  },
+  excel: {
+    id: "excel",
+    label: "Excel",
+    description: "Read ranges, formulas and links from workbooks shared through the Office.js add-in.",
+    defaultEnabled: false,
+    mcpPrefix: "excel_",
+    mcpHasWrites: false
+  },
+  windows: {
+    id: "windows",
+    label: "Windows App",
+    description: "Share a visible tab or start a Windows App session with optional mouse and keyboard control.",
+    defaultEnabled: false,
+    mcpPrefix: "windows_",
+    mcpHasWrites: "session"
   },
   planner: {
     id: "planner",

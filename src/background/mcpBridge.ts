@@ -5,14 +5,14 @@
  * A tool call is answered only when
  *   1. the tool's module is enabled (Settings → Modules),
  *   2. MCP access is on for that module (Settings → MCP bridge), and
- *   3. for a writing call, "Allow reviewed writes" is on for that module.
+ *   3. writes have a reviewed-write setting or a matching interactive session.
  */
 import { clearConnectedPages } from "./servicePages.ts";
 import { formatError } from "../core/errors.ts";
 import { disabledMcpMessage, disabledModuleMessage, mcpWritesMessage } from "../core/featureFlags.ts";
 import { NATIVE_HOST_NAME, type McpResultMessage, type NativeHostEvent } from "../core/mcp.ts";
 import type { McpBridgeState } from "../core/messages.ts";
-import { MODULE_IDS, moduleForTool, type ModuleId } from "../core/modules.ts";
+import { MODULE_IDS, MODULES, moduleForTool, type ModuleId } from "../core/modules.ts";
 import type { BackgroundContext, BackgroundModule } from "./types.ts";
 
 export interface McpBridge {
@@ -40,12 +40,25 @@ export function createMcpBridge(
   const anyMcpEnabled = () =>
     MODULE_IDS.some((id) => context.settings().modules[id] && context.settings().mcp[id].enabled);
 
-  function stop(): McpBridgeState {
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const needsReconnect = () => Object.values(modules).some(m => m.mcp?.needsReconnect?.());
+
+  function disconnect(unexpected = false) {
     const old = port;
     port = undefined;
     mode = "off";
+    clearTimeout(retry);
+    for (const { mcp } of Object.values(modules)) {
+      if (unexpected && mcp?.onBridgeDisconnect) mcp.onBridgeDisconnect();
+      else mcp?.revoke?.();
+    }
     old?.disconnect();
     clearConnectedPages();
+  }
+
+  function stop(): McpBridgeState {
+    disconnect();
     return state();
   }
 
@@ -58,18 +71,30 @@ export function createMcpBridge(
     const mcp = modules[id].mcp;
     const handler = mcp?.handlers[tool];
     if (!mcp || !handler) throw new Error(`This extension version does not provide ${tool}.`);
-    const writesAllowed = settings.mcp[id].allowWrites;
+    const writesAllowed = MODULES[id].mcpHasWrites === "session"
+      ? mcp.sessionWritesAllowed?.(input) === true
+      : settings.mcp[id].allowWrites;
     if (mcp.isWrite(tool, input) && !writesAllowed) throw new Error(mcpWritesMessage(id));
     return handler(input, { writesAllowed });
   }
 
-  async function start(): Promise<McpBridgeState> {
+  // A flapping host gets at most three attempts. A stable connection resets the budget.
+  function reconnect(attempt: number) {
+    if (port || attempt >= 3 || !needsReconnect()) return;
+    retry = setTimeout(() => {
+      if (needsReconnect()) void start(attempt + 1).catch(() => reconnect(attempt + 1));
+    }, 1000 * 2 ** attempt);
+  }
+
+  async function start(attempt = 0): Promise<McpBridgeState> {
     if (!anyMcpEnabled()) {
       throw new Error("Turn on MCP access for at least one module first.");
     }
     if (port && mode === "on") return state();
-    stop();
+    if (port) throw new Error("The bridge is already starting.");
+    clearTimeout(retry);
     lastError = undefined;
+    const startedAt = Date.now();
     const current = chrome.runtime.connectNative(NATIVE_HOST_NAME);
     port = current;
     mode = "starting";
@@ -81,7 +106,9 @@ export function createMcpBridge(
         const message = chrome.runtime.lastError?.message || "The M365 Tools native host disconnected.";
         if (port === current) {
           lastError = message;
-          stop();
+          const wasRunning = mode === "on";
+          disconnect(true);
+          if (wasRunning) reconnect(Date.now() - startedAt >= 30000 ? 0 : attempt);
         }
         reject(new Error(message));
       });
@@ -114,7 +141,7 @@ export function createMcpBridge(
       return state();
     } catch (error) {
       if (port === current) {
-        stop();
+        disconnect(true);
         lastError = formatError(error);
       }
       throw error;
@@ -126,8 +153,12 @@ export function createMcpBridge(
     start,
     stop,
     onSettingsChanged() {
-      clearConnectedPages(id => context.settings().modules[id] && context.settings().mcp[id].enabled);
-      if (port && !anyMcpEnabled()) stop();
+      const enabled = (id: ModuleId) => context.settings().modules[id] && context.settings().mcp[id].enabled;
+      for (const module of Object.values(modules)) {
+        if (!enabled(module.id)) module.mcp?.revoke?.();
+      }
+      clearConnectedPages(enabled);
+      if (!anyMcpEnabled()) stop();
     }
   };
 }

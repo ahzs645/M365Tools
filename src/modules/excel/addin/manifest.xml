@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
+  <Id>5a83f729-e8a1-490d-86fb-e8d3552e90b9</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>M365 Tools</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="M365 Tools for Excel"/>
+  <Description DefaultValue="Share this workbook with your local M365 Tools MCP bridge for read-only queries."/>
+  <IconUrl DefaultValue="https://localhost:3443/m365-excel/icon.png"/>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <Requirements><Sets><Set Name="ExcelApi" MinVersion="1.7"/></Sets></Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3443/m365-excel/taskpane.html"/>
+  </DefaultSettings>
+  <!-- Required by Office for application-specific APIs, including reads. -->
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>

@@ -1,0 +1,35 @@
+<div id="panel-windows-frame" class="tool-panel" hidden>
+  <section class="utility-card">
+    <p class="utility-card__body">Enable Windows App tools and start the bridge in Settings. Click the M365 Tools toolbar icon on your Windows App web tab. Keep Chrome focused until sharing or the session starts.</p>
+    <strong id="windows-mode" hidden></strong>
+    <button type="button" class="button button--primary" id="windows-preview">Preview visible tab</button>
+    <p class="utility-card__body">Review the whole image. Cancel if blank, protected or sensitive. Share once allows one local MCP read within 60 seconds of preview.</p>
+    <div id="windows-review" hidden>
+      <div style="overflow: auto; max-height: 50vh">
+        <img id="windows-image" alt="Visible Windows App tab for review" style="width: 100%" draggable="false">
+      </div>
+      <label class="check-field"><input id="windows-zoom" type="checkbox">Actual size</label>
+      <label class="check-field"><input id="windows-reviewed" type="checkbox">I reviewed this image and can share it.</label>
+    </div>
+    <div style="position:sticky;bottom:0;background:var(--mt-color-neutral-background-1);padding:8px 0">
+      <p role="status" class="utility-card__body" id="windows-status"></p>
+      <button type="button" class="button button--subtle" id="windows-cancel" disabled>Cancel</button>
+    </div>
+    <button type="button" class="button button--primary" id="windows-share" disabled>Share once</button>
+    <div id="windows-session-options" hidden>
+      <label class="field" for="windows-duration">Session duration
+        <select id="windows-duration" autocomplete="off">
+          <option value="timed" selected>15 minutes</option>
+          <option value="unlimited">Until stopped (no time limit)</option>
+        </select>
+      </label>
+      <label class="check-field"><input id="windows-control" type="checkbox" checked autocomplete="off">
+        <span>Allow mouse and keyboard control<small>Any local MCP client with access can click, type and change data in this tab. Chrome will display a debugging notice. Uncheck for read-only access. Never share credentials.</small></span>
+      </label>
+      <label class="check-field"><input id="windows-consent" type="checkbox">
+        <span>Allow access for the selected duration<small>Any local MCP client can request fresh images of this tab without further approval, including content that changes. Switching tabs or closing the panel pauses access. On return, the next requested image automatically resumes sharing and reconnects control if enabled. Each request needs this panel and Chrome in front and shows a two-second warning.</small></span>
+      </label>
+      <button type="button" class="button button--primary" id="windows-start" disabled>Start interactive session</button>
+    </div>
+  </section>
+</div>

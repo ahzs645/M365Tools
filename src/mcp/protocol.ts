@@ -52,6 +52,9 @@ export function receiveFrames(
         if (!size || size > limit) throw new Error("Invalid bridge message size.");
         if (remaining.length < 4 + size) break;
         const message: unknown = JSON.parse(remaining.subarray(4, 4 + size).toString("utf8"));
+        // A subarray, even an empty one, keeps its backing buffer alive between calls.
+        // Clear the consumed bytes of our private copy, which may contain a shared image.
+        remaining.fill(0, 0, 4 + size);
         remaining = remaining.subarray(4 + size);
         onMessage(message);
       }

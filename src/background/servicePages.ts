@@ -42,7 +42,7 @@ function login(href: string) {
   catch { return false; }
 }
 
-const owner = (service: Service): ModuleId => service === "todo" ? "planner" : service === "calendar" ? "teams" : service === "sharepoint-site" ? "sharepoint" : service;
+const owner = (service: Service): keyof typeof generation => service === "todo" ? "planner" : service === "calendar" ? "teams" : service === "sharepoint-site" ? "sharepoint" : service;
 
 export function clearConnectedPages(enabled?: (id: ModuleId) => boolean) {
   for (const module of MODULE_IDS) {

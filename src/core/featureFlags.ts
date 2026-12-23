@@ -43,7 +43,7 @@ export function mergeSettings(candidate: unknown): M365Settings {
     if (mcp && typeof mcp === "object") {
       const { enabled, allowWrites } = mcp as Partial<ModuleMcpSettings>;
       if (typeof enabled === "boolean") merged.mcp[id].enabled = enabled;
-      if (typeof allowWrites === "boolean") merged.mcp[id].allowWrites = allowWrites && MODULES[id].mcpHasWrites;
+      if (typeof allowWrites === "boolean") merged.mcp[id].allowWrites = allowWrites && MODULES[id].mcpHasWrites === true;
     }
   }
   return merged;
@@ -72,5 +72,6 @@ export function disabledMcpMessage(id: ModuleId): string {
 }
 
 export function mcpWritesMessage(id: ModuleId): string {
+  if (id === "windows") return "Start an interactive session with mouse and keyboard control in the Windows App side panel.";
   return `Writes through MCP are not allowed for ${MODULES[id].label}. Turn on "Allow reviewed writes" in Settings → MCP bridge.`;
 }

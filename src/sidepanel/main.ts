@@ -24,6 +24,8 @@ import {
 import { MODULE_IDS, MODULES, type ModuleId } from "../core/modules.ts";
 import { getActiveTab, pageUrl, sendToBackground, sendToTab } from "../shared/chrome.ts";
 import { plannerPanel } from "../modules/planner/panel/index.ts";
+import { excelPanel } from "../modules/excel/panel/index.ts";
+import { windowsPanel } from "../modules/windows/panel/index.ts";
 import { sharepointPanel } from "../modules/sharepoint/panel/index.ts";
 import { teamsPanel } from "../modules/teams/panel/index.ts";
 import { showToast } from "./ui/toasts.ts";
@@ -33,6 +35,8 @@ import type { PanelContext, PanelModule, PanelTool } from "./types.ts";
 const PANELS: Record<ModuleId, PanelModule> = {
   teams: teamsPanel,
   sharepoint: sharepointPanel,
+  windows: windowsPanel,
+  excel: excelPanel,
   planner: plannerPanel,
   outlook: outlookPanel
 };
@@ -330,7 +334,7 @@ function renderSettings(): void {
       checkField(MODULES[id].label, MODULES[id].description, settings.modules[id], (value) =>
         void updateSettings((draft) => {
           draft.modules[id] = value;
-        }, `${MODULES[id].label} is now ${value ? "on. Reload open tabs to start it there." : "off."}`)
+        }, `${MODULES[id].label} is now ${value ? (id === "windows" || id === "excel" ? "on." : "on. Reload open tabs to start it there.") : "off."}`)
       )
     )
   );
@@ -352,7 +356,7 @@ function renderSettings(): void {
           !moduleOn
         )
       ];
-      if (MODULES[id].mcpHasWrites) {
+      if (MODULES[id].mcpHasWrites === true) {
         const writes = checkField(
           "Allow reviewed writes",
           "Lets MCP apply previewed changes. Leave off for read-only access.",

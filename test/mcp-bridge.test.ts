@@ -19,7 +19,7 @@ test("every tool definition has a zod object schema and a module prefix", () => 
   const tools = allTools();
   assert.ok(Object.keys(tools).length > 0);
   for (const [name, tool] of Object.entries(tools)) {
-    assert.match(name, /^(teams|sharepoint|planner|outlook)_[a-z_]+$/);
+    assert.match(name, /^(teams|sharepoint|planner|outlook|windows|excel)_[a-z_]+$/);
     assert.equal(typeof tool.schema.parse, "function", name);
     assert.ok(tool.description.length > 10, name);
   }
